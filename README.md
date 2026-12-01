@@ -17,8 +17,9 @@
    For a looped architecture whose middle block (`layers[6..17]`) runs `3` passes per token, we extract early/mid/late hidden states from a larger teacher, project into PCA-256 subspaces, solve 5-fold cross-validated Orthogonal Procrustes rotations $Q^{(p)} = U^{(p)} V^{(p)\top}$ for each pass $p \in \{1,2,3\}$, and regularize student training with a singular-value-weighted ($\sqrt{\sigma_i}$) manifold cosine loss alongside standard cross-entropy.
 3. **Orthogonal Task-Arithmetic Merge:**
    Independently trained BFCL Tool-Use (`r=16`) and 3-Pass Plato Coder (`r=32`) adapters occupy nearly orthogonal subspaces across all `216` matrices (**global Frobenius $\cos(\Delta W_{\text{tool}}, \Delta W_{\text{coder}}) = +0.0315$**, median per-tensor $+0.0048$, `88.2°`), composing cleanly via $W_{\text{Plato}} = W_{\text{base}} + \Delta W_{\text{tool}} + \Delta W_{\text{coder}}$.
-4. **Zero-Cloud Surgical GGUF Patcher ([`cloud/patch_inkling_gguf.py`](./cloud/patch_inkling_gguf.py)):**
-   Pure-NumPy script that patches `168 Q8_0` attention weights + `48 F32` loop controllers directly into a copy of `Inkling-2-Mini-IQ4_NL.gguf` in **~20 seconds on CPU (`$0`)**, leaving all `48` `IQ4_NL` routed expert tensors bit-for-bit untouched.
+4. **Zero-Cloud Surgical Patchers ([`cloud/patch_inkling_gguf.py`](./cloud/patch_inkling_gguf.py) & [`cloud/patch_inkling_strata.py`](./cloud/patch_inkling_strata.py)):**
+   - **GGUF (`IQ4_NL`, `17.63 GB`):** Patches `168 Q8_0` attention + `48 F32` loop controllers in ~20s on CPU (`$0`), leaving all `48` `IQ4_NL` routed experts untouched.
+   - **Strata v1.1 (`SQ-15`, `14.35 GB` + bundled DSpark):** Patches all `216` `trunk_tensors` (`84 BF16` + `72 F32` + `60 Q8_ROW`) + updates the Section 1 SHA-256 header checksum in ~15s on CPU (`--selfcheck --verify-hash PASS`), leaving experts and DSpark untouched — measured at **`100–113.6 tok/s`** end-to-end on a 24 GB AMD RX 7900 XTX (`97%` of base DSpark speculative throughput!).
 
 ---
 
@@ -54,6 +55,7 @@ platos-key/
 │   └── plato_888_verification_report.json   # 888-task merged Plato verification
 └── cloud/
     ├── patch_inkling_gguf.py                # 20s CPU pure-NumPy surgical GGUF patcher
+    ├── patch_inkling_strata.py              # 15s CPU surgical .strata v1.1 + SHA-256 patcher (100+ tok/s w/ DSpark)
     ├── vllm_universal_hook.py               # vLLM V1 direct layer.forward hook (cos=0.99994 vs PyTorch)
     ├── runpod_launcher.py                   # Automated RunPod lifecycle manager (auto-terminate)
     ├── bfcl_common.py                       # BFCL loader, chat template renderer & AST grader
