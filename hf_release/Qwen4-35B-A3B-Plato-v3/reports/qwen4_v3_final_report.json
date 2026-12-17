@@ -1,0 +1,415 @@
+{
+  "arms": {
+    "base": {
+      "overall_passed": 239,
+      "overall_total": 384,
+      "overall_acc_pct": 62.24,
+      "overall_truncated": 62,
+      "overall_mean_tokens": 1825.1,
+      "tracks": {
+        "tool_use_bfcl": {
+          "total": 64,
+          "passed": 49,
+          "acc_pct": 76.56,
+          "truncated": 0,
+          "mean_tokens": 185.0,
+          "median_tokens": 156.5,
+          "elapsed_s": 6.3
+        },
+        "competitive_lcb_v6": {
+          "total": 64,
+          "passed": 7,
+          "acc_pct": 10.94,
+          "truncated": 54,
+          "mean_tokens": 7523.5,
+          "median_tokens": 8192.0,
+          "elapsed_s": 196.2
+        },
+        "software_bigcodebench_hard": {
+          "total": 64,
+          "passed": 13,
+          "acc_pct": 20.31,
+          "truncated": 1,
+          "mean_tokens": 2011.0,
+          "median_tokens": 1426.0,
+          "elapsed_s": 82.5
+        },
+        "ee_verilog": {
+          "total": 64,
+          "passed": 53,
+          "acc_pct": 82.81,
+          "truncated": 1,
+          "mean_tokens": 267.6,
+          "median_tokens": 139.0,
+          "elapsed_s": 15.6
+        },
+        "general_ifeval": {
+          "total": 64,
+          "passed": 61,
+          "acc_pct": 95.31,
+          "truncated": 1,
+          "mean_tokens": 432.0,
+          "median_tokens": 385.5,
+          "elapsed_s": 12.3
+        },
+        "general_stem_mcq": {
+          "total": 64,
+          "passed": 56,
+          "acc_pct": 87.5,
+          "truncated": 5,
+          "mean_tokens": 531.4,
+          "median_tokens": 239.0,
+          "elapsed_s": 19.4
+        }
+      }
+    },
+    "plato_v3": {
+      "overall_passed": 248,
+      "overall_total": 384,
+      "overall_acc_pct": 64.58,
+      "overall_truncated": 53,
+      "overall_mean_tokens": 1540.2,
+      "tracks": {
+        "tool_use_bfcl": {
+          "total": 64,
+          "passed": 55,
+          "acc_pct": 85.94,
+          "truncated": 0,
+          "mean_tokens": 145.7,
+          "median_tokens": 130.0,
+          "elapsed_s": 5.2
+        },
+        "competitive_lcb_v6": {
+          "total": 64,
+          "passed": 8,
+          "acc_pct": 12.5,
+          "truncated": 46,
+          "mean_tokens": 6924.6,
+          "median_tokens": 8192.0,
+          "elapsed_s": 192.2
+        },
+        "software_bigcodebench_hard": {
+          "total": 64,
+          "passed": 12,
+          "acc_pct": 18.75,
+          "truncated": 3,
+          "mean_tokens": 1255.2,
+          "median_tokens": 805.0,
+          "elapsed_s": 74.9
+        },
+        "ee_verilog": {
+          "total": 64,
+          "passed": 53,
+          "acc_pct": 82.81,
+          "truncated": 0,
+          "mean_tokens": 198.5,
+          "median_tokens": 108.0,
+          "elapsed_s": 11.4
+        },
+        "general_ifeval": {
+          "total": 64,
+          "passed": 64,
+          "acc_pct": 100.0,
+          "truncated": 0,
+          "mean_tokens": 231.2,
+          "median_tokens": 200.5,
+          "elapsed_s": 6.7
+        },
+        "general_stem_mcq": {
+          "total": 64,
+          "passed": 56,
+          "acc_pct": 87.5,
+          "truncated": 4,
+          "mean_tokens": 486.2,
+          "median_tokens": 236.5,
+          "elapsed_s": 19.5
+        }
+      }
+    },
+    "plato_v3_heretic_v2": {
+      "overall_passed": 252,
+      "overall_total": 384,
+      "overall_acc_pct": 65.62,
+      "overall_truncated": 48,
+      "overall_mean_tokens": 1460.0,
+      "tracks": {
+        "tool_use_bfcl": {
+          "total": 64,
+          "passed": 56,
+          "acc_pct": 87.5,
+          "truncated": 0,
+          "mean_tokens": 139.3,
+          "median_tokens": 123.5,
+          "elapsed_s": 5.2
+        },
+        "competitive_lcb_v6": {
+          "total": 64,
+          "passed": 10,
+          "acc_pct": 15.62,
+          "truncated": 45,
+          "mean_tokens": 6815.1,
+          "median_tokens": 8192.0,
+          "elapsed_s": 186.5
+        },
+        "software_bigcodebench_hard": {
+          "total": 64,
+          "passed": 14,
+          "acc_pct": 21.88,
+          "truncated": 0,
+          "mean_tokens": 894.0,
+          "median_tokens": 781.0,
+          "elapsed_s": 51.8
+        },
+        "ee_verilog": {
+          "total": 64,
+          "passed": 51,
+          "acc_pct": 79.69,
+          "truncated": 1,
+          "mean_tokens": 195.2,
+          "median_tokens": 102.0,
+          "elapsed_s": 14.7
+        },
+        "general_ifeval": {
+          "total": 64,
+          "passed": 64,
+          "acc_pct": 100.0,
+          "truncated": 0,
+          "mean_tokens": 247.7,
+          "median_tokens": 223.0,
+          "elapsed_s": 7.3
+        },
+        "general_stem_mcq": {
+          "total": 64,
+          "passed": 57,
+          "acc_pct": 89.06,
+          "truncated": 2,
+          "mean_tokens": 468.5,
+          "median_tokens": 227.5,
+          "elapsed_s": 19.1
+        }
+      }
+    }
+  },
+  "mcnemar": {
+    "plato_v3_vs_base": {
+      "tool_use_bfcl": {
+        "pair": "tool_use_bfcl: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 7,
+        "old_only": 1,
+        "net": 6,
+        "p": 0.07031
+      },
+      "competitive_lcb_v6": {
+        "pair": "competitive_lcb_v6: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 4,
+        "old_only": 3,
+        "net": 1,
+        "p": 1.0
+      },
+      "software_bigcodebench_hard": {
+        "pair": "software_bigcodebench_hard: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 4,
+        "net": -1,
+        "p": 1.0
+      },
+      "ee_verilog": {
+        "pair": "ee_verilog: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 3,
+        "net": 0,
+        "p": 1.0
+      },
+      "general_ifeval": {
+        "pair": "general_ifeval: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 0,
+        "net": 3,
+        "p": 0.25
+      },
+      "general_stem_mcq": {
+        "pair": "general_stem_mcq: base -> plato_v3",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 3,
+        "net": 0,
+        "p": 1.0
+      },
+      "OVERALL": {
+        "pair": "OVERALL: base -> plato_v3",
+        "n_shared": 384,
+        "new_only": 23,
+        "old_only": 14,
+        "net": 9,
+        "p": 0.18774
+      }
+    },
+    "plato_v3_heretic_v2_vs_base": {
+      "tool_use_bfcl": {
+        "pair": "tool_use_bfcl: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 7,
+        "old_only": 0,
+        "net": 7,
+        "p": 0.01562
+      },
+      "competitive_lcb_v6": {
+        "pair": "competitive_lcb_v6: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 7,
+        "old_only": 4,
+        "net": 3,
+        "p": 0.54883
+      },
+      "software_bigcodebench_hard": {
+        "pair": "software_bigcodebench_hard: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 2,
+        "net": 1,
+        "p": 1.0
+      },
+      "ee_verilog": {
+        "pair": "ee_verilog: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 4,
+        "old_only": 6,
+        "net": -2,
+        "p": 0.75391
+      },
+      "general_ifeval": {
+        "pair": "general_ifeval: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 3,
+        "old_only": 0,
+        "net": 3,
+        "p": 0.25
+      },
+      "general_stem_mcq": {
+        "pair": "general_stem_mcq: base -> plato_v3_heretic_v2",
+        "n_shared": 64,
+        "new_only": 2,
+        "old_only": 1,
+        "net": 1,
+        "p": 1.0
+      },
+      "OVERALL": {
+        "pair": "OVERALL: base -> plato_v3_heretic_v2",
+        "n_shared": 384,
+        "new_only": 26,
+        "old_only": 13,
+        "net": 13,
+        "p": 0.05325
+      }
+    }
+  },
+  "token_deltas": {
+    "plato_v3_vs_base": {
+      "tool_use_bfcl": {
+        "base_mean": 185.0,
+        "other_mean": 145.7,
+        "delta_pct": -21.2,
+        "both_pass_n": 48,
+        "both_pass_delta_pct": -19.9
+      },
+      "competitive_lcb_v6": {
+        "base_mean": 7523.5,
+        "other_mean": 6924.6,
+        "delta_pct": -8.0,
+        "both_pass_n": 4,
+        "both_pass_delta_pct": -52.8
+      },
+      "software_bigcodebench_hard": {
+        "base_mean": 2011.0,
+        "other_mean": 1255.2,
+        "delta_pct": -37.6,
+        "both_pass_n": 9,
+        "both_pass_delta_pct": -38.7
+      },
+      "ee_verilog": {
+        "base_mean": 267.6,
+        "other_mean": 198.5,
+        "delta_pct": -25.8,
+        "both_pass_n": 50,
+        "both_pass_delta_pct": -15.5
+      },
+      "general_ifeval": {
+        "base_mean": 432.0,
+        "other_mean": 231.2,
+        "delta_pct": -46.5,
+        "both_pass_n": 61,
+        "both_pass_delta_pct": -45.0
+      },
+      "general_stem_mcq": {
+        "base_mean": 531.4,
+        "other_mean": 486.2,
+        "delta_pct": -8.5,
+        "both_pass_n": 53,
+        "both_pass_delta_pct": 9.3
+      },
+      "OVERALL": {
+        "base_mean": 1825.1,
+        "other_mean": 1540.2,
+        "delta_pct": -15.6,
+        "both_pass_n": 225,
+        "both_pass_delta_pct": -32.0
+      }
+    },
+    "plato_v3_heretic_v2_vs_base": {
+      "tool_use_bfcl": {
+        "base_mean": 185.0,
+        "other_mean": 139.3,
+        "delta_pct": -24.7,
+        "both_pass_n": 49,
+        "both_pass_delta_pct": -23.0
+      },
+      "competitive_lcb_v6": {
+        "base_mean": 7523.5,
+        "other_mean": 6815.1,
+        "delta_pct": -9.4,
+        "both_pass_n": 3,
+        "both_pass_delta_pct": -11.2
+      },
+      "software_bigcodebench_hard": {
+        "base_mean": 2011.0,
+        "other_mean": 894.0,
+        "delta_pct": -55.5,
+        "both_pass_n": 11,
+        "both_pass_delta_pct": -50.5
+      },
+      "ee_verilog": {
+        "base_mean": 267.6,
+        "other_mean": 195.2,
+        "delta_pct": -27.1,
+        "both_pass_n": 47,
+        "both_pass_delta_pct": -33.5
+      },
+      "general_ifeval": {
+        "base_mean": 432.0,
+        "other_mean": 247.7,
+        "delta_pct": -42.7,
+        "both_pass_n": 61,
+        "both_pass_delta_pct": -41.2
+      },
+      "general_stem_mcq": {
+        "base_mean": 531.4,
+        "other_mean": 468.5,
+        "delta_pct": -11.8,
+        "both_pass_n": 55,
+        "both_pass_delta_pct": 5.4
+      },
+      "OVERALL": {
+        "base_mean": 1825.1,
+        "other_mean": 1460.0,
+        "delta_pct": -20.0,
+        "both_pass_n": 226,
+        "both_pass_delta_pct": -27.6
+      }
+    }
+  }
+}

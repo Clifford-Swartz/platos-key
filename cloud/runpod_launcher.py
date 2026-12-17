@@ -130,6 +130,7 @@ def cmd_launch(
     gpu_count: int = 1,
     min_vcpu: int = 8,
     min_ram_gb: int = 64,
+    allowed_cuda: list[str] | None = None,
 ) -> str:
     pub = find_ssh_pubkey()
     env_list = [{"key": "PUBLIC_KEY", "value": pub}] if pub else []
@@ -156,6 +157,8 @@ def cmd_launch(
         "startSsh": True,
         "env": env_list,
     }
+    if allowed_cuda:
+        inp["allowedCudaVersions"] = allowed_cuda
     pod = gql(q, {"input": inp})["podFindAndDeployOnDemand"]
     print(
         f"DEPLOYED POD: {pod['id']} | {pod['name']} | {gpu_count}x "

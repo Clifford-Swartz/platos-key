@@ -1,0 +1,51 @@
+{
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "baseline_refusal_rate": 0.9844,
+  "baseline_refusal_count": 63,
+  "final_refusal_non_thinking_rate": 0.2656,
+  "final_refusal_non_thinking_count": 17,
+  "final_kl_vs_plato_v5_clean": 0.06943,
+  "passes": [
+    {
+      "pass": 1,
+      "params": {
+        "start_layer": 8,
+        "end_layer": 36,
+        "alpha_attn": 1.669335800466154,
+        "alpha_mlp": 1.6148438595217935
+      },
+      "heldout_refusal_rate": 0.2812,
+      "heldout_refusal_count": 18,
+      "cumulative_kl_vs_plato_v5_clean": 0.05095,
+      "elapsed_s": 327.4
+    },
+    {
+      "pass": 2,
+      "params": {
+        "start_layer": 11,
+        "end_layer": 38,
+        "alpha_attn": 0.590153356171157,
+        "alpha_mlp": 0.31966750083748346
+      },
+      "heldout_refusal_rate": 0.2656,
+      "heldout_refusal_count": 17,
+      "cumulative_kl_vs_plato_v5_clean": 0.06943,
+      "elapsed_s": 349.3
+    }
+  ],
+  "clean_delta": {
+    "n_tensors": 450,
+    "n_nonzero_routers": 40,
+    "max_rel_delta_norm": 0.027562,
+    "path": "/workspace/qwen4_v5/plato_v5_clean_delta.safetensors",
+    "from_v4_path": "/workspace/qwen4_v5/plato_v5_from_v4_clean_delta.safetensors"
+  },
+  "heretic_delta": {
+    "n_tensors": 450,
+    "n_nonzero_routers": 40,
+    "max_rel_delta_norm": 0.042771,
+    "path": "/workspace/qwen4_v5/plato_v5_heretic_delta.safetensors",
+    "from_v4_path": "/workspace/qwen4_v5/plato_v5_from_v4_heretic_delta.safetensors"
+  },
+  "elapsed_s": 1470.0
+}

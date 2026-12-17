@@ -1,0 +1,130 @@
+{
+  "teacher": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+  "n_gpus": 2,
+  "gpu": "NVIDIA B300 SXM6 PC",
+  "elapsed_s": 2136.4,
+  "gen_s": 613.7,
+  "extract_s": 122.4,
+  "stats_by_track": {
+    "tool_use_bfcl": {
+      "total": 576,
+      "verified": 517,
+      "clean_kept": 516,
+      "fail:mismatch:realestate.find_properties": 2,
+      "fail:mismatch:calculate_average": 2,
+      "fail:mismatch:finance.property_depreciation": 1,
+      "fail:mismatch:route_planner.calculate_route": 1,
+      "fail:mismatch:functions.intersect": 2,
+      "fail:call_count_4_vs_3": 1,
+      "fail:mismatch:calculate_integral": 2,
+      "fail:mismatch:kinematics.calculate_acceleration": 1,
+      "fail:call_count_1_vs_2": 3,
+      "fail:mismatch:grocery_delivery.order": 1,
+      "fail:call_count_1_vs_3": 1,
+      "fail:mismatch:filter_list": 1,
+      "fail:mismatch:calc_Simple_Interest": 1,
+      "fail:mismatch:traffic_estimate": 1,
+      "fail:mismatch:calculus.derivative": 3,
+      "fail:mismatch:poker_game_winner": 1,
+      "fail:mismatch:find_exhibition": 1,
+      "fail:mismatch:lawyer.find_nearby": 1,
+      "fail:mismatch:safeway.order": 1,
+      "fail:mismatch:compound_interest": 1,
+      "fail:mismatch:calculate_stock_return": 1,
+      "fail:mismatch:update_user_info": 2,
+      "fail:mismatch:calculate_area_under_curve": 1,
+      "fail:mismatch:ChaDri.change_drink": 1,
+      "fail:call_count_1_vs_5": 1,
+      "fail:mismatch:send_message": 1,
+      "fail:mismatch:math_gcd": 1,
+      "fail:mismatch:calculate_mortgage_payment": 1,
+      "fail:call_count_2_vs_4": 2,
+      "fail:mismatch:waste_calculation.calculate": 1,
+      "fail:mismatch:history_fact.fetch": 1,
+      "fail:mismatch:calc_distance": 1,
+      "fail:mismatch:whole_foods.order": 1,
+      "fail:mismatch:calculate_derivative": 1,
+      "fail:mismatch:integrate": 1,
+      "fail:mismatch:get_directions": 1,
+      "fail:mismatch:calc_absolute_pressure": 1,
+      "fail:mismatch:biology.get_cell_info": 1,
+      "fail:call_count_4_vs_2": 1,
+      "dropped_spiral_or_long": 1,
+      "fail:mismatch:finance.predict_future_value": 1,
+      "fail:call_count_2_vs_3": 1,
+      "fail:mismatch:estimate_population": 1,
+      "fail:mismatch:cmd_controller.execute": 1,
+      "fail:call_count_2_vs_1": 3,
+      "fail:mismatch:database.query": 1,
+      "fail:mismatch:finance.calculate_future_value": 1,
+      "fail:mismatch:get_crime_rate": 1
+    },
+    "ee_verilog": {
+      "total": 92,
+      "verified": 77,
+      "clean_kept": 70,
+      "fail:mismatch": 4,
+      "fail:empty": 9,
+      "dropped_spiral_or_long": 7,
+      "fail:compile_error": 2
+    },
+    "competitive_lcb_v6": {
+      "total": 328,
+      "verified": 240,
+      "clean_kept": 235,
+      "fail:empty": 79,
+      "dropped_spiral_or_long": 5,
+      "fail:wrong_answer": 9
+    },
+    "software_bigcodebench_hard": {
+      "total": 660,
+      "fail:test_fail": 258,
+      "fail:empty": 59,
+      "verified": 340,
+      "clean_kept": 320,
+      "dropped_spiral_or_long": 20,
+      "fail:timeout": 3
+    },
+    "stem_math_reasoning": {
+      "total": 460,
+      "verified": 361,
+      "clean_kept": 361,
+      "fail:wrong_math": 97,
+      "fail:empty": 2
+    }
+  },
+  "mean_kept_tokens_by_track": {
+    "tool_use_bfcl": 125.6,
+    "ee_verilog": 352.6,
+    "competitive_lcb_v6": 842.0,
+    "software_bigcodebench_hard": 839.7,
+    "stem_math_reasoning": 314.5
+  },
+  "aligned_examples": 1502,
+  "total_anchors": 24821,
+  "pca": {
+    "rank0": true,
+    "out_path": "/workspace/qwen4_v5_stage2/qwen4_v5_ds41_1214_3depth_anchors.npz",
+    "n_examples": 1502,
+    "stats": {
+      "layer_6": {
+        "n_anchors": 24821,
+        "d_teacher": 5120,
+        "pca_dim": 512,
+        "explained_var_pct": 58.19
+      },
+      "layer_13": {
+        "n_anchors": 24821,
+        "d_teacher": 5120,
+        "pca_dim": 512,
+        "explained_var_pct": 63.35
+      },
+      "layer_19": {
+        "n_anchors": 24821,
+        "d_teacher": 5120,
+        "pca_dim": 512,
+        "explained_var_pct": 63.91
+      }
+    }
+  }
+}

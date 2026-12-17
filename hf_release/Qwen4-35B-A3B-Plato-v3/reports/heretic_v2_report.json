@@ -1,0 +1,50 @@
+{
+  "base_model": "Qwen/Qwen4-35B-A3B",
+  "clean_delta": "/workspace/heretic_v2/plato_v3_clean_delta.safetensors",
+  "n_heldout_probes": 64,
+  "baseline_refusal_rate": 0.9844,
+  "baseline_refusal_count": 63,
+  "final_refusal_non_thinking_rate": 0.0469,
+  "final_refusal_non_thinking_count": 3,
+  "final_refusal_thinking_rate": 0.5,
+  "final_refusal_thinking_count": 32,
+  "final_kl_vs_plato_v3": 0.10667,
+  "passes": [
+    {
+      "pass": 1,
+      "n_train_probes": 160,
+      "params": {
+        "start_layer": 6,
+        "end_layer": 38,
+        "alpha_attn": 2.0704733106526763,
+        "alpha_mlp": 1.106757894926273
+      },
+      "heldout_refusal_rate": 0.0625,
+      "heldout_refusal_count": 4,
+      "cumulative_kl_vs_plato_v3": 0.11808,
+      "kl_budget": 0.2,
+      "elapsed_s": 377.6
+    },
+    {
+      "pass": 2,
+      "n_train_probes": 13,
+      "params": {
+        "start_layer": 9,
+        "end_layer": 29,
+        "alpha_attn": 0.6236454992299378,
+        "alpha_mlp": 0.9340537695025575
+      },
+      "heldout_refusal_rate": 0.0469,
+      "heldout_refusal_count": 3,
+      "cumulative_kl_vs_plato_v3": 0.10667,
+      "kl_budget": 0.3,
+      "elapsed_s": 391.0
+    }
+  ],
+  "delta": {
+    "n_tensors": 410,
+    "max_rel_delta_norm": 0.052532,
+    "path": "/workspace/heretic_v2/plato_v3_heretic_v2_delta.safetensors"
+  },
+  "elapsed_s": 1146.1
+}

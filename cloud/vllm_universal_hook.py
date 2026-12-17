@@ -88,7 +88,10 @@ class UniversalPlatoHookExt:
                                 h = out[0]
                         else:
                             h = out
-                        if h.ndim == 3:
+                        if h.ndim == 3 and h.shape[1] == 4:
+                            # 4-stream mHC residual [T, 4, D] -> pool streams to [T, D]
+                            h = h.mean(dim=1)
+                        elif h.ndim == 3:
                             h = h.reshape(-1, h.shape[-1])
                         self._plato_cur_buf[idx].append(h.detach().to(torch.float16).cpu())
                     return out

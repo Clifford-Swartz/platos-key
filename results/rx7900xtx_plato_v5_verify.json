@@ -1,0 +1,67 @@
+{
+  "model": "/home/blackmamba/models/plato_v5_iq3xxs.q4iq",
+  "parity_0diff": [
+    {
+      "tokens": 256,
+      "nospec_tps": 100.1,
+      "dflash2_tps": 346.3,
+      "dflash2_accept": 4.69,
+      "hybrid_tps": 336.9,
+      "hybrid_accept": 4.53,
+      "diff_tokens": 0
+    },
+    {
+      "tokens": 256,
+      "nospec_tps": 133.1,
+      "dflash2_tps": 312.0,
+      "dflash2_accept": 4.18,
+      "hybrid_tps": 317.7,
+      "hybrid_accept": 4.25,
+      "diff_tokens": 0
+    }
+  ],
+  "hero_code_burst": {
+    "tokens": 512,
+    "prefill_tps": 630.7,
+    "dflash2_tps": 291.3,
+    "dflash2_accept": 3.98,
+    "hybrid_tps": 292.6,
+    "hybrid_accept": 3.98
+  },
+  "soak_72_tasks": {
+    "total_tasks": 72,
+    "total_passed": 64,
+    "overall_pass_rate": 88.89,
+    "total_generated_tokens": 44742,
+    "wall_seconds": 150.19,
+    "avg_decode_tps": 307.3,
+    "peak_decode_tps": 472.1,
+    "rss_drift_mib": 0.0,
+    "domains": {
+      "code": {
+        "total": 28,
+        "passed": 23,
+        "pass_rate": 82.14,
+        "avg_think_tokens": 430.9,
+        "avg_decode_tps": 320.8,
+        "avg_accept": 4.42
+      },
+      "parallel_tool": {
+        "total": 24,
+        "passed": 24,
+        "pass_rate": 100.0,
+        "avg_think_tokens": 14.2,
+        "avg_decode_tps": 213.8,
+        "avg_accept": 2.95
+      },
+      "math": {
+        "total": 20,
+        "passed": 17,
+        "pass_rate": 85.0,
+        "avg_think_tokens": 177.8,
+        "avg_decode_tps": 400.8,
+        "avg_accept": 5.42
+      }
+    }
+  }
+}
