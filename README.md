@@ -5,14 +5,17 @@
 [![Inkling Plato on Hugging Face](https://img.shields.io/badge/HuggingFace-Inkling--2--Mini--Plato--GGUF-yellow)](https://huggingface.co/smoothovalrock/Inkling-2-Mini-Plato-GGUF)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
-**Plato's Key** is an end-to-end representation-alignment, verifiable `Dr. GRPO`, and zero-requantization surgical patching toolkit for sparse Mixture-of-Experts (MoE) models. By training strictly on the dense high-precision trunk and unquantized `FP32` MoE routers — never touching or double-quantizing a single low-bit routed MoE expert (`IQ3_XXS`, `IQ4_XS`, `NVFP4`) or `20B` Per-Layer N-Gram Embedding (`PLE`) table — a compact `1.65 GB` surgical delta upgrades any existing `.gguf` or `.q4iq` build in **~18 seconds on CPU** (`0.000e+00` `Q8_0` re-encode drift, **`100% 0-DIFF` lossless `DFlash2` speculative decoding at `525+ tok/s` on a single 24 GB Radeon RX 7900 XTX**).
+**Plato's Key** is an end-to-end representation-alignment, verifiable `Dr. GRPO`, and zero-requantization surgical patching toolkit for sparse Mixture-of-Experts (MoE) models:
+
+- **Higher accuracy + `1.4×–2.1×` faster time-to-answer on *any* hardware:** Cuts `28%–53%` of wasted `<think>` rambling on tool calling, instruction following, RTL, and software engineering while keeping a full `3.5K`-token deep-search gear for hard competitive algorithms — speeding up wall-clock answers regardless of whether your rig runs at `20 tok/s` or `200 tok/s`.
+- **Upgrade *any* existing quantized GGUF in ~18 seconds (no 30 GB re-download, zero quantization rot):** Trains strictly on the dense high-precision `Q8_0` trunk and unquantized `FP32` MoE routers — never touching or double-quantizing a single low-bit routed MoE expert (`IQ3_XXS`, `IQ4_XS`, `Q4_K_M`, `NVFP4`) or `20B` Per-Layer N-Gram Embedding (`PLE`) table — so a compact `1.65 GB` surgical delta patches directly onto whatever GGUF (or `.q4iq` / `.strata` build) you already have on disk (`0.000e+00` `Q8_0` re-encode drift).
 
 ---
 
-## Latest Release: `Qwen4-35B-A3B-Plato-v5` (`450`-Matrix Unbiased 4-Stream CKA + Bimodal `Dr. GRPO`)
+## Latest Release: `Qwen4-35B-A3B — Plato v5` (`Clean` & `Heretic`)
 
-- **Weights (`UD-IQ4_XS` GGUF, `525+ tok/s` `.q4iq`, & `1.65 GB` `450`-Matrix Deltas):** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)**
-- **525+ tok/s Bare-Metal RDNA3 (`gfx1100`) & CUDA `.q4iq` Engine:** **[`Clifford-Swartz/qwen4-radeon-500-tok-sec`](https://github.com/Clifford-Swartz/qwen4-radeon-500-tok-sec)**
+- **Pre-Built GGUFs & `1.65 GB` 18-Second Surgical Deltas:** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)**
+- **Companion Bare-Metal ROCm / CUDA Speculative `.q4iq` Engine:** **[`Clifford-Swartz/qwen4-radeon-500-tok-sec`](https://github.com/Clifford-Swartz/qwen4-radeon-500-tok-sec)**
 
 ### Key Upgrades in `Plato-v5`
 1. **`410 → 450` Surgical Matrix Surface (`+40` Unfrozen `FP32` MoE Routers):**
