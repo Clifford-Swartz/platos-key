@@ -1,8 +1,9 @@
 # Plato's Key — Cross-Family Manifold Distillation & Zero-Requantization Surgical MoE Patching
 
 [![Plato-v5 on Hugging Face](https://img.shields.io/badge/HuggingFace-Qwen4--35B--A3B--Plato--v5-yellow)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)
-[![Plato-v3 on Hugging Face](https://img.shields.io/badge/HuggingFace-Qwen4--35B--A3B--Plato--v3-yellow)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v3)
-[![Inkling Plato on Hugging Face](https://img.shields.io/badge/HuggingFace-Inkling--2--Mini--Plato--GGUF-yellow)](https://huggingface.co/smoothovalrock/Inkling-2-Mini-Plato-GGUF)
+[![Plato-v5 Coding GGUF](https://img.shields.io/badge/LM%20Studio%20%2F%20GGUF-Plato--v5--Coding--GGUF-green)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Coding-GGUF)
+[![Plato-v5 Heretic GGUF](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v5--Heretic-red)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Heretic-Uncensored-GGUF)
+[![Plato Collection](https://img.shields.io/badge/Collection-Plato%20Distills-purple)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
 
 **Plato's Key** is an end-to-end representation-alignment, verifiable `Dr. GRPO`, and zero-requantization surgical patching toolkit for sparse Mixture-of-Experts (MoE) models:
@@ -14,7 +15,9 @@
 
 ## Latest Release: `Qwen4-35B-A3B — Plato v5` (`Clean` & `Heretic`)
 
-- **Pre-Built GGUFs & `1.65 GB` 18-Second Surgical Deltas:** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)**
+- **Canonical Hub (4-Tier GGUFs + `1.61 GiB` 18-Second Surgical Deltas + Reports):** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)**
+- **1-Click LM Studio / Ollama Clean Coding & Agentic GGUFs:** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5-Coding-GGUF`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Coding-GGUF)**
+- **1-Click Uncensored Heretic v5 GGUFs (`KL = 0.0694`, `0` experts damaged):** **[`smoothovalrock/Qwen4-35B-A3B-Plato-v5-Heretic-Uncensored-GGUF`](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Heretic-Uncensored-GGUF)**
 - **Companion Bare-Metal ROCm / CUDA Speculative `.q4iq` Engine:** **[`Clifford-Swartz/qwen4-radeon-500-tok-sec`](https://github.com/Clifford-Swartz/qwen4-radeon-500-tok-sec)**
 
 ### Key Upgrades in `Plato-v5`
