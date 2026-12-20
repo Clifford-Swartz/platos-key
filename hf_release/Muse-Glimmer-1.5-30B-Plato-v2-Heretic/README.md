@@ -1,5 +1,7 @@
 ---
-base_model: meta-models/Muse-Glimmer-1.5-30B-INT4
+base_model:
+- meta-models/Muse-Glimmer-1.5-30B
+- meta-models/Muse-Glimmer-1.5-30B-INT4
 base_model_relation: finetune
 license: apache-2.0
 language:
