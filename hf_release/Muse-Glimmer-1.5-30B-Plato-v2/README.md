@@ -42,6 +42,7 @@ tags:
 [![Base Model](https://img.shields.io/badge/Base-Muse--Glimmer--1.5--30B--INT4-blue?style=flat-square)](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4)
 [![Teachers](https://img.shields.io/badge/Dual%20Teachers-Amazon%20Ergo%201.1T%20%2B%20DeepSeek--V4.1--1214-orange?style=flat-square)](#technical-architecture--how-plato-v2-works)
 [![DeepSWE](https://img.shields.io/badge/deepswe--mini%20Base%20Audit-56.25%25%20(Beats%20Opus%204.8%20max)-10b981?style=flat-square)](#1-empirical-deepswe-mini-standing-16-real-docker-swe-repos)
+[![Uncensored Sibling](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v2--Heretic%20(KL%200.0073)-f43f5e?style=flat-square)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)
 [![Collection](https://img.shields.io/badge/Collection-Plato%20Distills-purple?style=flat-square)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
 [![Code & W4A8 Kernel](https://img.shields.io/badge/GitHub-platos--key%20%2B%20gfx1100%20W4A8-black?style=flat-square)](https://github.com/Clifford-Swartz/platos-key)
 [![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey?style=flat-square)](./NOTICE.md)
@@ -71,6 +72,7 @@ Everything needed for **1-click multimodal + speculative inference** sits direct
 | **`Muse-Glimmer-1.5-30B-Plato-v2-Balanced-INT4-Q4_K.gguf`** | `14.6 GiB` | **Maximum algorithmic edge-case rigor (`10/10`)** | Conservative WiSE-FT (`λ = 0.25`) anchor: **`10 / 10` (`100%`)** on the Hard Algorithms suite (`1.06×` faster than stock) + **`63.4%`** `DFlash-2` tool draft acceptance (`15 / 16` combined). |
 | **`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** *(Optional, Recommended)* | `1.74 GiB` | **`2×–3.5×` lossless speculative decode boost** | Official Apache-2.0 `DFlash-2` 15-token block-diffusion drafter (`--model-draft ... --spec-type draft-dflash`). |
 | **`mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`** *(Optional)* | `1.55 GiB` | **Image, screenshot, UI & video understanding** | Official Apache-2.0 `ViT-G/14` perception projector (`--mmproj ...`, auto-detected by LM Studio). |
+| **[`Plato-v2-Heretic` *(Separate 1-Click Uncensored Repo)*](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)** | `14.6 GiB` | **Uncensored / Red-Team / Creative (`KL = 0.00733`)** | Clean-Basis Post-Norm Similarity Heretic (`L=[8..45]`, `76/418` writers, `96.9%` `low` / `87.5%` `medium` compliance, `6/6` Polyglot+Tools, `14/16` combined). |
 
 > **Already have Meta's `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf` on disk?**
 > Skip re-downloading `14.6 GiB` — pull the compact LoRA checkpoints from [`deltas/`](./deltas) and dial **any custom speed-vs-conservatism blend `λ ∈ [0.0, 1.0]`** in ~25s on GPU with [`deltas/patch_gguf_from_loras_scaled.py`](./deltas/patch_gguf_from_loras_scaled.py):

@@ -1,6 +1,7 @@
 # Plato's Key — Cross-Family Manifold Distillation, Verifiable `Dr. GRPO` & Zero-Drift Surgical GGUF Patching
 
 [![Glimmer-1.5 Plato v2](https://img.shields.io/badge/HuggingFace-Muse--Glimmer--1.5--30B--Plato--v2--GGUF-10b981)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-GGUF)
+[![Glimmer-1.5 Plato v2 Heretic](https://img.shields.io/badge/Uncensored%20GGUF-Glimmer--1.5--Plato--v2--Heretic-f43f5e)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)
 [![Plato-v5 on Hugging Face](https://img.shields.io/badge/HuggingFace-Qwen4--35B--A3B--Plato--v5-yellow)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)
 [![Plato-v5 Coding GGUF](https://img.shields.io/badge/LM%20Studio%20%2F%20GGUF-Plato--v5--Coding--GGUF-green)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Coding-GGUF)
 [![Plato-v5 Heretic GGUF](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v5--Heretic-red)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Heretic-Uncensored-GGUF)
@@ -23,8 +24,9 @@
 </div>
 
 - **1-Click GGUFs (`Fast` & `Balanced` + `DFlash-2` Drafter + `ViT-G/14` Vision + `WiSE-FT` LoRA Deltas):** **[`smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-GGUF`](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-GGUF)**
-- **Bare-Metal RDNA3 (`gfx1100`) In-Place `W4A8` (`gs=256`) + Fused SwiGLU `llama.cpp` Kernel (`287 tok/s` tools, `0` extra VRAM):** **[`kernels/gfx1100-w4a8/`](./kernels/gfx1100-w4a8/)**
-- **Primary Evaluation JSONs:** [`results/glimmer15_clean_deepswe_mini_report.json`](./results/glimmer15_clean_deepswe_mini_report.json) · [`results/glimmer15_plato_v2_fast_shootout.json`](./results/glimmer15_plato_v2_fast_shootout.json) · [`results/glimmer15_plato_v2_balanced_wise025_shootout.json`](./results/glimmer15_plato_v2_balanced_wise025_shootout.json) · [`results/glimmer15_plato_v2_ablation_summary.json`](./results/glimmer15_plato_v2_ablation_summary.json)
+- **1-Click Uncensored Heretic GGUF (`KL = 0.00733`, `76/418` writers, `6/6` Polyglot+Tools, `DFlash-2` + `ViT-G/14`):** **[`smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF`](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)**
+- **Bare-Metal RDNA3 (`gfx1100`) In-Place `W4A8` (`gs=256`) + In-VRAM Similarity Abliterator (`glimmer_heretic_abliterate.cu`):** **[`kernels/gfx1100-w4a8/`](./kernels/gfx1100-w4a8/)**
+- **Primary Evaluation JSONs:** [`results/glimmer15_clean_deepswe_mini_report.json`](./results/glimmer15_clean_deepswe_mini_report.json) · [`results/glimmer15_plato_v2_fast_shootout.json`](./results/glimmer15_plato_v2_fast_shootout.json) · [`results/glimmer15_plato_v2_balanced_wise025_shootout.json`](./results/glimmer15_plato_v2_balanced_wise025_shootout.json) · [`results/glimmer15_plato_v2_heretic_shootout.json`](./results/glimmer15_plato_v2_heretic_shootout.json) · [`results/heretic_plato_v2_fast_report.json`](./results/heretic_plato_v2_fast_report.json) · [`results/glimmer15_plato_v2_ablation_summary.json`](./results/glimmer15_plato_v2_ablation_summary.json)
 
 <div align="center">
 <img src="./assets/glimmer15-plato-v2-architecture.svg" alt="Plato's Key v2 Architecture Pipeline" width="100%"/>
@@ -42,6 +44,12 @@
    - Lifted on-policy sandboxed `Dr. GRPO` Round 1 pass rates (`560` rollouts @ `T=0.80`) from `53.2%` (`Plato v1`) → **`61.8%`** (`Plato v2`: **`+37.5%` on `BFCL` parallel `ATEM` tools**, **`+7.8%` on `LiveCodeBench v6`**, `89.8%` on `MATH`, `mean_kl = 0.00009`).
 4. **Bare-Metal RDNA3 `gfx1100` In-Place `W4A8` (`gs=256`) Engine ([`kernels/gfx1100-w4a8/`](./kernels/gfx1100-w4a8/)):**
    - Repacks uniform `gs=256` `Q4_K` tiles **in-place** into `17 × 128 B` (`2,176 B`) cache-line-aligned tiles inside existing `2,304 B` allocations (`0` extra VRAM, `-5.56%` DRAM traffic), chaining `16×` `v_wmma_i32_16x16x16_iu8_w32` ops for `DFlash-2` `B=2..16` verify/prefill and half-wave `v_dot4_i32_iu8` for `B=1` + fused SwiGLU — driving a single `24 GB` RX 7900 XTX to **`287.0 tok/s` (`66.7%` draft accept)** on parallel ATEM tool calls and **`118–263 tok/s`** on algorithms (`21.02 GiB` VRAM with trunk + `DFlash-2` + `ViT-G/14` all resident).
+5. **Clean-Basis Post-Norm Similarity Heretic Abliteration ([`kernels/gfx1100-w4a8/glimmer_heretic_abliterate.cu`](./kernels/gfx1100-w4a8/glimmer_heretic_abliterate.cu)):**
+   - Resolves the non-commutativity between `Dr. GRPO` token compression ($\Delta W_{\text{Plato}}$) and refusal abliteration ($P$) by harvesting the 3-gate on-policy refusal basis $(r_1^{\text{clean}}, r_2^{\text{clean}})$ on symmetric pre-RL Clean Stock (`0.0` `<|eom|>` length asymmetry) and projecting $(I - P_{\text{clean}})(W_{\text{Clean}} + \Delta W_{\text{Plato}})$ via an exact post-norm similarity transform ($u = r / \gamma_{\text{post}}, v = \gamma_{\text{post}} \odot r$) directly in VRAM onto `gs=256` `block_q4_K` (`non_uniform = 0`) across `L=[8..45]` (`76/418` matrices touched, **`KL = 0.00733`**, `96.9%` `low` / `87.5%` full `medium` held-out compliance, **`6/6` Polyglot + Parallel Tools**, `14/16` combined, `L0..7` vision & `L46..51` Harmony grammar untouched).
+
+<div align="center">
+<img src="./assets/glimmer15-plato-v2-heretic-hero.svg" alt="Muse-Glimmer-1.5-30B Plato v2 Heretic Non-Commutative Ablation" width="100%"/>
+</div>
 
 ### Reproduce or Dial Custom WiSE-FT GGUF Blends (`~25s` on GPU)
 

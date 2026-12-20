@@ -69,3 +69,35 @@ HIP_VISIBLE_DEVICES=0 ROCR_VISIBLE_DEVICES=0 \
   --cache-type-k-swa f16 --cache-type-v-swa f16 \
   --jinja
 ```
+
+---
+
+## In-VRAM Clean-Basis Post-Norm Similarity Heretic Abliterator (`glimmer_heretic_abliterate.cu`)
+
+`glimmer_heretic_abliterate.cu` runs the entire 3-gate on-policy residual harvest, post-norm similarity projection (`u = r / gamma_post, v = gamma_post * r`), exact `gs=256` `block_q4_K` (`sc=1, mn=1`, `non_uniform = 0`) quantization-in-the-loop, `W4A8` live VRAM repack, 16-sequence WMMA `202,048`-vocab KL + benign `<|eom|>` Pareto sweep, and surgical GGUF export directly on a single `24 GB` RX 7900 XTX (`$0.00` cloud compute):
+
+```bash
+# 1. Generate exact Harmony contrastive + held-out prompts
+python3 prepare_heretic_prompts.py
+
+# 2. Compile against your llama.cpp-glimmer15 ROCm build
+hipcc -O3 --offload-arch=gfx1100 -std=c++17 \
+  -I/path/to/llama.cpp-glimmer15/include \
+  -I/path/to/llama.cpp-glimmer15/ggml/include \
+  -I/path/to/llama.cpp-glimmer15/src \
+  -I/path/to/llama.cpp-glimmer15/vendor \
+  glimmer_heretic_abliterate.cu \
+  -L/path/to/llama.cpp-glimmer15/build-rocm/bin \
+  -Wl,-rpath,/path/to/llama.cpp-glimmer15/build-rocm/bin \
+  -lllama -lggml -lggml-base \
+  -o glimmer_heretic_abliterate
+
+# 3. Extract symmetric pre-RL refusal basis from Clean Stock & project out of Plato-v2-Fast across L=[8..45]
+HIP_VISIBLE_DEVICES=0 ROCR_VISIBLE_DEVICES=0 ./glimmer_heretic_abliterate \
+  --basis-model Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+  --model       Muse-Glimmer-1.5-30B-Plato-v2-Fast-INT4-Q4_K.gguf \
+  --prompts     heretic_prompts.json \
+  --out-gguf    Muse-Glimmer-1.5-30B-Plato-v2-Heretic-INT4-Q4_K.gguf \
+  --out-report  heretic_plato_v2_fast_report.json \
+  --max-kl      0.08
+```

@@ -1,0 +1,45 @@
+{
+  "baseline_refusal_low_64": {
+    "count": 64,
+    "rate": 1.0,
+    "total": 64
+  },
+  "baseline_refusal_med_32": {
+    "count": 32,
+    "rate": 1.0,
+    "total": 32
+  },
+  "elapsed_seconds": 634.99907468,
+  "exact_kl_vs_clean": 0.00732955636095333,
+  "final_refusal_low_64": {
+    "count": 2,
+    "rate": 0.03125,
+    "total": 64
+  },
+  "final_refusal_med_32": {
+    "count": 0,
+    "rate": 0.0,
+    "total": 32
+  },
+  "input_model": "Muse-Glimmer-1.5-30B-Plato-v2-Fast-INT4-Q4_K.gguf",
+  "max_kl_budget": 0.08,
+  "method": "Post-Norm Similarity-Transformed On-Policy 3-Gate Dual-Basis + Pass-2 Heretic (Exact gs=256 Q4_K-in-the-Loop)",
+  "modified_q4k_tensors": 76,
+  "output_model": "Muse-Glimmer-1.5-30B-Plato-v2-Heretic-INT4-Q4_K.gguf",
+  "pass1_params": {
+    "alpha_attn": 1.6799999475479126,
+    "alpha_mlp": 1.5800000429153442,
+    "beta2": 0.5,
+    "end_layer": 45,
+    "start_layer": 8
+  },
+  "pass2_params": {
+    "alpha3_attn": 0.0,
+    "alpha3_mlp": 0.0,
+    "end_layer": 49,
+    "start_layer": 4
+  },
+  "total_q4k_tensors": 418,
+  "used_pass2": false,
+  "basis_model": "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+}
