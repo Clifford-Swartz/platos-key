@@ -8,7 +8,7 @@
 [![Inkling-2-Mini Plato](https://img.shields.io/badge/Looped%20MoE-Inkling--2--Mini--Plato-blue)](https://huggingface.co/smoothovalrock/Inkling-2-Mini-Plato-GGUF)
 [![Glimmer Collection](https://img.shields.io/badge/Collection-Plato%20Glimmer%201.5-purple)](https://huggingface.co/collections/smoothovalrock/plato-muse-glimmer-15-native-int4-and-heretic-ggufs-6b2750599166be37cabc2400)
 [![Qwen4 Collection](https://img.shields.io/badge/Collection-Plato%20Qwen4%20%26%20MoE-9333ea)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightgrey.svg)](./LICENSE)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-crimson.svg)](./LICENSE)
 
 **Plato's Key** is a lean, zero-bloat representation-alignment (`HSIC_1` Linear CKA / Orthogonal Procrustes), verifiable bimodal `Dr. GRPO`, and zero-requantization surgical GGUF patching framework proven across three distinct frontier model architectures:
 
@@ -126,4 +126,4 @@ Demonstrated on [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/think
 
 ## License
 
-Apache License 2.0 — see [`LICENSE`](./LICENSE) and [`hf_release/Muse-Glimmer-1.5-30B-Plato-v2/NOTICE.md`](./hf_release/Muse-Glimmer-1.5-30B-Plato-v2/NOTICE.md).
+MIT + NO CLAUDE License (`MITNC-1.0` / `LicenseRef-MITNC-1.0`) — see [`LICENSE`](./LICENSE).
