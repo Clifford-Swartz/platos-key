@@ -1,0 +1,207 @@
+{
+  "model": "/vault/models/muse-glimmer-1.5/gguf/Muse-Glimmer-1.5-30B-Plato-INT4-Q4_K.gguf",
+  "mem_loaded": {
+    "vram_used_gib": 21.029,
+    "vram_total_gib": 23.984,
+    "gtt_used_gib": 0.532,
+    "gtt_total_gib": 15.242
+  },
+  "mem_after": {
+    "vram_used_gib": 21.389,
+    "vram_total_gib": 23.984,
+    "gtt_used_gib": 0.531,
+    "gtt_total_gib": 15.242
+  },
+  "suite_6task_medium": {
+    "passed": 5,
+    "total": 6,
+    "total_tokens": 6696,
+    "total_wall_s": 48.75,
+    "weighted_decode_tps": 144.71,
+    "overall_draft_accept_rate": 0.2904,
+    "tasks": [
+      {
+        "id": "py_lru_cache",
+        "passed": true,
+        "detail": "PASS_LRU",
+        "wall_s": 5.04,
+        "completion_tokens": 924,
+        "reasoning_chars": 1989,
+        "answer_chars": 1604,
+        "decode_tps": 195.59,
+        "draft_n": 1920,
+        "draft_n_accepted": 795,
+        "draft_accept_rate": 0.4141
+      },
+      {
+        "id": "c_cobs_codec",
+        "passed": false,
+        "detail": "test_cobs: /tmp/tmpwgu4gwne/test_cobs.c:75: main: Assertion `elen == 2 && memcmp(enc, e1, 2) == 0' failed.",
+        "wall_s": 20.98,
+        "completion_tokens": 2522,
+        "reasoning_chars": 7993,
+        "answer_chars": 1723,
+        "decode_tps": 121.6,
+        "draft_n": 8415,
+        "draft_n_accepted": 1960,
+        "draft_accept_rate": 0.2329
+      },
+      {
+        "id": "c_ringbuf_bugfix",
+        "passed": true,
+        "detail": "PASS_RB",
+        "wall_s": 3.79,
+        "completion_tokens": 777,
+        "reasoning_chars": 1966,
+        "answer_chars": 363,
+        "decode_tps": 224.4,
+        "draft_n": 1410,
+        "draft_n_accepted": 682,
+        "draft_accept_rate": 0.4837
+      },
+      {
+        "id": "py_constrained_shortest_path",
+        "passed": true,
+        "detail": "PASS_DIJKSTRA",
+        "wall_s": 13.9,
+        "completion_tokens": 1532,
+        "reasoning_chars": 5013,
+        "answer_chars": 839,
+        "decode_tps": 112.33,
+        "draft_n": 5505,
+        "draft_n_accepted": 1164,
+        "draft_accept_rate": 0.2114
+      },
+      {
+        "id": "ee_gpu_math_json",
+        "passed": true,
+        "detail": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)",
+        "wall_s": 2.68,
+        "completion_tokens": 572,
+        "reasoning_chars": 1448,
+        "answer_chars": 53,
+        "decode_tps": 241.07,
+        "draft_n": 960,
+        "draft_n_accepted": 507,
+        "draft_accept_rate": 0.5281
+      },
+      {
+        "id": "bfcl_parallel_tools",
+        "passed": true,
+        "detail": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']",
+        "wall_s": 2.37,
+        "completion_tokens": 369,
+        "reasoning_chars": 399,
+        "answer_chars": 100,
+        "decode_tps": 269.89,
+        "draft_n": 525,
+        "draft_n_accepted": 333,
+        "draft_accept_rate": 0.6343
+      }
+    ]
+  },
+  "algo_10_medium": {
+    "passed": 10,
+    "total": 10,
+    "total_tokens": 11953,
+    "total_wall_s": 76.93,
+    "tasks": [
+      {
+        "id": "1_dijkstra_max_edges",
+        "passed": true,
+        "tok": 1051,
+        "think_chars": 2957,
+        "wall_s": 8.15,
+        "tps": 135.3,
+        "err": ""
+      },
+      {
+        "id": "2_damerau_levenshtein",
+        "passed": true,
+        "tok": 649,
+        "think_chars": 1247,
+        "wall_s": 3.47,
+        "tps": 200.1,
+        "err": ""
+      },
+      {
+        "id": "3_scc_longest_weighted_walk",
+        "passed": true,
+        "tok": 1668,
+        "think_chars": 4302,
+        "wall_s": 11.53,
+        "tps": 147.7,
+        "err": ""
+      },
+      {
+        "id": "4_range_add_range_sum",
+        "passed": true,
+        "tok": 1372,
+        "think_chars": 2653,
+        "wall_s": 6.7,
+        "tps": 213.5,
+        "err": ""
+      },
+      {
+        "id": "5_regex_dot_star_plus",
+        "passed": true,
+        "tok": 1210,
+        "think_chars": 2919,
+        "wall_s": 7.97,
+        "tps": 156.9,
+        "err": ""
+      },
+      {
+        "id": "6_bitmask_hamiltonian_path",
+        "passed": true,
+        "tok": 818,
+        "think_chars": 1959,
+        "wall_s": 4.16,
+        "tps": 210.1,
+        "err": ""
+      },
+      {
+        "id": "7_max_flow_residual",
+        "passed": true,
+        "tok": 1683,
+        "think_chars": 4700,
+        "wall_s": 10.08,
+        "tps": 171.1,
+        "err": ""
+      },
+      {
+        "id": "8_sliding_window_median",
+        "passed": true,
+        "tok": 2189,
+        "think_chars": 5829,
+        "wall_s": 16.97,
+        "tps": 131.3,
+        "err": ""
+      },
+      {
+        "id": "9_weighted_interval_scheduling",
+        "passed": true,
+        "tok": 686,
+        "think_chars": 2012,
+        "wall_s": 4.35,
+        "tps": 168.5,
+        "err": ""
+      },
+      {
+        "id": "10_lex_smallest_toposort",
+        "passed": true,
+        "tok": 627,
+        "think_chars": 1778,
+        "wall_s": 3.54,
+        "tps": 189.6,
+        "err": ""
+      }
+    ]
+  },
+  "multimodal_vit_g14": {
+    "wall_s": 7.36,
+    "prompt_tokens": 2090,
+    "decode_tps": 121.83,
+    "response": "**Exact title text (top bar, left to right):**\n\n> Input Keyframe (ap_armbar_f0.png)  \n> Stock Qwen-Edit Q6_K (sample=49.5s | e2e=61.3s)  \n> gfx1100 Turbo Ultra Q6_K (sample=4.95s | warm=5.24s)\n\n**The two generated panels (middle and right):**\n\nBoth show a nearly identical, photorealistic recreation of the input keyframe: a man in a black t-shirt and grey shorts kneeling on a dark gym mat, looking "
+  }
+}

@@ -1,0 +1,201 @@
+diff --git a/common/common.h b/common/common.h
+index c1e67ec..ed32019 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -306,7 +306,7 @@ struct common_params_sampling {
+     std::string               reasoning_budget_message;        // message injected before end tag when budget exhausted
+     bool                      reasoning_control = false;       // create the budget sampler on demand so reasoning can be ended at runtime
+ 
+-    bool backend_sampling = false;
++    bool backend_sampling = true;
+ 
+     // print the parameters into a string
+     std::string print() const;
+diff --git a/common/sampling.cpp b/common/sampling.cpp
+index 078bfd9..6de67ae 100644
+--- a/common/sampling.cpp
++++ b/common/sampling.cpp
+@@ -352,7 +352,50 @@ struct common_sampler * common_sampler_init(
+     if (params.mirostat == 0) {
+ 
+         bool use_adaptive_p = false; // see below
++        const bool is_greedy_tail = params.n_probs == 0 && !params.samplers.empty() &&
++            ((params.samplers.back() == COMMON_SAMPLER_TYPE_TEMPERATURE && params.temp <= 0.0f && params.dynatemp_range <= 0.0f) ||
++             (params.samplers.back() == COMMON_SAMPLER_TYPE_TOP_K && params.top_k == 1));
++        bool pure_greedy = is_greedy_tail;
++        if (pure_greedy) {
++            for (const auto & cnstr : params.samplers) {
++                switch (cnstr) {
++                    case COMMON_SAMPLER_TYPE_DRY:
++                        if (params.dry_multiplier > 0.0f) pure_greedy = false;
++                        break;
++                    case COMMON_SAMPLER_TYPE_TOP_N_SIGMA:
++                        if (params.top_n_sigma > 0.0f) pure_greedy = false;
++                        break;
++                    case COMMON_SAMPLER_TYPE_XTC:
++                        if (params.xtc_probability > 0.0f) pure_greedy = false;
++                        break;
++                    case COMMON_SAMPLER_TYPE_TYPICAL_P:
++                        if (params.typ_p < 1.0f) pure_greedy = false;
++                        break;
++                    case COMMON_SAMPLER_TYPE_PENALTIES:
++                        if (params.penalty_last_n != 0 &&
++                            (params.penalty_repeat != 1.0f || params.penalty_freq != 0.0f || params.penalty_present != 0.0f)) {
++                            pure_greedy = false;
++                        }
++                        break;
++                    case COMMON_SAMPLER_TYPE_INFILL:
++                    case COMMON_SAMPLER_TYPE_ADAPTIVE_P:
++                        pure_greedy = false;
++                        break;
++                    case COMMON_SAMPLER_TYPE_TOP_K:
++                    case COMMON_SAMPLER_TYPE_TOP_P:
++                    case COMMON_SAMPLER_TYPE_MIN_P:
++                    case COMMON_SAMPLER_TYPE_TEMPERATURE:
++                        break;
++                    default:
++                        pure_greedy = false;
++                        break;
++                }
++            }
++        }
+ 
++        if (pure_greedy) {
++            samplers.push_back(llama_sampler_init_greedy());
++        } else {
+         for (const auto & cnstr : params.samplers) {
+             switch (cnstr) {
+                 case COMMON_SAMPLER_TYPE_DRY:
+@@ -413,6 +456,7 @@ struct common_sampler * common_sampler_init(
+                  (params.samplers.back() == COMMON_SAMPLER_TYPE_TOP_K && params.top_k == 1));
+             samplers.push_back(greedy ? llama_sampler_init_greedy() : llama_sampler_init_dist(params.seed));
+         }
++        }
+     } else if (params.mirostat == 1) {
+         samplers.push_back(llama_sampler_init_temp(params.temp));
+         samplers.push_back(llama_sampler_init_mirostat(llama_vocab_n_tokens(vocab), params.seed, params.mirostat_tau, params.mirostat_eta, 100));
+@@ -624,6 +668,15 @@ llama_token common_sampler_sample(struct common_sampler * gsmpl, struct llama_co
+     auto & chain = gsmpl->chain;
+     auto & cur_p = gsmpl->cur_p; // initialized by set_logits
+ 
++    // Fast path for GPU backend sampling when per-token candidate probabilities are not requested:
++    // skip copying/initializing the entire 202k-vocab `cur` array on CPU!
++    if (gsmpl->params.n_probs == 0 && !grmr && !rbudget) {
++        id = llama_get_sampled_token_ith(ctx, idx);
++        if (id != LLAMA_TOKEN_NULL) {
++            return id;
++        }
++    }
++
+     gsmpl->set_logits(ctx, idx);
+ 
+     // Check if a backend sampler has already sampled a token in which case we
+diff --git a/ggml/src/ggml-cuda/fusion.cu b/ggml/src/ggml-cuda/fusion.cu
+index 24d8518..f839a96 100644
+--- a/ggml/src/ggml-cuda/fusion.cu
++++ b/ggml/src/ggml-cuda/fusion.cu
+@@ -20,6 +20,7 @@
+ #include "ssm-scan.cuh"
+ #include "topk-moe.cuh"
+ #include "unary.cuh"
++#include "w4a8-gfx1100.cuh"
+ 
+ #include <algorithm>
+ #include <cstring>
+@@ -163,6 +164,9 @@ bool ggml_cuda_should_fuse_mul_mat_vec_q(const ggml_tensor * tensor) {
+                                    src0->view_src;
+ 
+     const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
++    if (ggml_cuda_w4a8_gfx1100_owns_tensor(src0, cc)) {
++        return false;
++    }
+     bool use_mul_mat_vec_q = ggml_cuda_should_use_mmvq(src0->type, cc, src1->ne[1]) && !bad_padding_clear &&
+                              (src1->type == GGML_TYPE_F32 || src1->type == GGML_TYPE_BF16) &&
+                              (dst->type  == GGML_TYPE_F32 || dst->type  == GGML_TYPE_BF16);
+@@ -2383,6 +2387,19 @@ int ggml_cuda_try_fuse(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgrap
+             const ggml_tensor * src1 = up->src[1];
+             const ggml_tensor * ids  = op == GGML_OP_MUL_MAT_ID ? up->src[2] : nullptr;
+ 
++            if (op == GGML_OP_MUL_MAT && ggml_cuda_w4a8_gfx1100_fusion_matches(up, gate, glu, cuda_ctx->device)) {
++                ggml_cuda_mm_fusion_args_host fusion_data{};
++                fusion_data.gate      = gate->src[0];
++                fusion_data.glu_op    = ggml_get_glu_op(glu);
++                fusion_data.glu_limit = ggml_get_op_params_f32(glu, 3);
++
++                if (ggml_cuda_try_mul_mat_w4a8_gfx1100(*cuda_ctx, src0, src1, glu, &fusion_data)) {
++                    fused_mul_mat_vec = true;
++                    fused_node_count  = 3;
++                    break;
++                }
++            }
++
+             if (ggml_cuda_should_fuse_mul_mat_vec_f(up, gate)) {
+                 ggml_cuda_mm_fusion_args_host fusion_data{};
+                 fusion_data.gate       = gate->src[0];
+@@ -2639,7 +2656,8 @@ void ggml_cuda_fusion_add_alloc_deps(ggml_backend_cuda_context * cuda_ctx, ggml_
+             ggml_tensor * gate = glu->src[0];
+             ggml_tensor * up   = glu->src[1];
+             const bool ok = (gate == cgraph->nodes[i] && up == cgraph->nodes[i + 1]) || (gate == cgraph->nodes[i + 1] && up == cgraph->nodes[i]);
+-            if (ok && ggml_cuda_mul_mat_q_fusion_matches(up, gate, glu, cuda_ctx->device)) {
++            if (ok && (ggml_cuda_mul_mat_q_fusion_matches(up, gate, glu, cuda_ctx->device) ||
++                       ggml_cuda_w4a8_gfx1100_fusion_matches(up, gate, glu, cuda_ctx->device))) {
+                 add_alloc_deps(i, i + 2);
+                 i += 2;
+                 continue;
+diff --git a/ggml/src/ggml-cuda/ggml-cuda.cu b/ggml/src/ggml-cuda/ggml-cuda.cu
+index e57a2c3..848dcc2 100644
+--- a/ggml/src/ggml-cuda/ggml-cuda.cu
++++ b/ggml/src/ggml-cuda/ggml-cuda.cu
+@@ -36,6 +36,7 @@
+ #include "ggml-cuda/internal-ops.cuh"
+ #include "ggml-cuda/mm.cuh"
+ #include "ggml-cuda/mmvf.cuh"
++#include "ggml-cuda/w4a8-gfx1100.cuh"
+ #include "ggml-cuda/norm.cuh"
+ #include "ggml-cuda/opt-step-adamw.cuh"
+ #include "ggml-cuda/opt-step-sgd.cuh"
+@@ -1144,6 +1145,7 @@ struct ggml_backend_cuda_buffer_context {
+ 
+ static void ggml_backend_cuda_buffer_free_buffer(ggml_backend_buffer_t buffer) {
+     ggml_backend_cuda_buffer_context * ctx = (ggml_backend_cuda_buffer_context *)buffer->context;
++    ggml_cuda_w4a8_gfx1100_notify_free(ctx->dev_ptr, buffer->size);
+     delete ctx;
+ }
+ 
+@@ -2628,7 +2630,13 @@ static void ggml_cuda_graph_update_executable(ggml_cuda_graph_instance & instanc
+ static int ggml_cuda_graph_chunk_size() {
+     static const int chunk_size = [] {
+         const char * env = getenv("GGML_CUDA_GRAPH_CHUNK_SIZE");
++#ifdef GGML_USE_HIP
++        // ROCm 7.x incurs ~1.47 ms inter-chunk hipGraphLaunch stall per chunk boundary (5 chunks = 7.35 ms/round on 52-layer models).
++        // Default to 0 (monolithic single-graph capture) on HIP unless explicitly overridden.
++        return env != nullptr ? atoi(env) : 0;
++#else
+         return env != nullptr ? atoi(env) : 512;
++#endif
+     }();
+     return chunk_size;
+ }
+diff --git a/ggml/src/ggml-cuda/mm.cu b/ggml/src/ggml-cuda/mm.cu
+index ab73945..a060d9b 100644
+--- a/ggml/src/ggml-cuda/mm.cu
++++ b/ggml/src/ggml-cuda/mm.cu
+@@ -9,6 +9,7 @@
+ #include "mmq-few.cuh"
+ #include "mmvf.cuh"
+ #include "mmvq.cuh"
++#include "w4a8-gfx1100.cuh"
+ 
+ #include <cctype>
+ #include <cstring>
+@@ -463,6 +464,10 @@ static bool ggml_cuda_mul_mat(ggml_backend_cuda_context & ctx, const ggml_tensor
+     const int cc        = ggml_cuda_info().devices[ctx.device].cc;
+     const int warp_size = ggml_cuda_info().devices[ctx.device].warp_size;
+ 
++    if (!scale_fold && ggml_cuda_try_mul_mat_w4a8_gfx1100(ctx, src0, src1, dst, nullptr)) {
++        return false;
++    }
++
+     // from a per-type number of src1 columns up to 24, few-row MMQ is faster than MMVF (F8_E4M3), MMVQ and MMQ
+     const bool use_mmq_few = ggml_cuda_should_use_mmq_few(src0, src1, nullptr, dst, cc);
+ 

@@ -1,0 +1,154 @@
+{
+  "base_model": "meta-models/Muse-Glimmer-1.5-30B-INT4",
+  "teachers": [
+    {
+      "id": "Amazon-FMR/Ergo",
+      "params": "1.1T total / 55B active MoE",
+      "layers": [
+        20,
+        42,
+        58
+      ],
+      "pca_dim": 256,
+      "verified_coding_rows": 489,
+      "anchors": 11575
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "params": "552B total / 16B active MoE",
+      "layers": [
+        6,
+        13,
+        19
+      ],
+      "pca_dim": 512,
+      "verified_bimodal_rows": 1475,
+      "anchors": 24821
+    }
+  ],
+  "student_hooks": {
+    "cka_global_nope_layers": [
+      15,
+      27,
+      39
+    ],
+    "dflash2_cosine_anchor_layers": [
+      1,
+      13,
+      25,
+      37,
+      49
+    ],
+    "surgical_q4k_gs256_matrices": 416,
+    "total_q4k_blocks": 98295808,
+    "non_uniform_blocks": 0,
+    "export_ste_to_gguf_logit_diff": 0.0
+  },
+  "on_policy_dr_grpo_comparison_560_rollouts_r1": {
+    "plato_v1_bf16_trunk": {
+      "competitive_lcb_v6": "83/140 (59.3%)",
+      "tool_use_bfcl": "35/120 (29.2%)",
+      "stem_math_reasoning": "77/88 (87.5%)",
+      "software_bigcodebench_hard": "50/140 (35.7%)",
+      "ee_verilog": "53/72 (73.6%)",
+      "total": "298/560 (53.2%)",
+      "mean_kl": 0.00217,
+      "post_rl_ptq_kl": 0.01936
+    },
+    "plato_v2_native_int4_dual_cka": {
+      "competitive_lcb_v6": "94/140 (67.1%, 45% medium gear)",
+      "tool_use_bfcl": "80/120 (66.7%)",
+      "stem_math_reasoning": "79/88 (89.8%)",
+      "software_bigcodebench_hard": "51/140 (36.4%, 45% medium gear)",
+      "ee_verilog": "42/72 (58.3%)",
+      "total": "346/560 (61.8%)",
+      "mean_kl": 9e-05,
+      "post_rl_ptq_kl": 0.0
+    }
+  },
+  "local_shootout_ablation_medium_t0": [
+    {
+      "variant": "Clean Stock Muse-Glimmer-1.5-30B-INT4",
+      "scales": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "algo_10_pass": "10/10",
+      "algo_10_tokens": 12635,
+      "algo_10_wall_s": 81.84,
+      "suite_6_pass": "6/6",
+      "suite_6_tokens": 5516,
+      "suite_6_wall_s": 33.11,
+      "total_pass": "16/16"
+    },
+    {
+      "variant": "Stage 2A Only (Pure Dual-CKA, Pre-RL)",
+      "scales": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "algo_10_pass": "8/10",
+      "algo_10_tokens": 11469,
+      "algo_10_wall_s": 63.21,
+      "suite_6_pass": "4/6",
+      "suite_6_tokens": 3392,
+      "suite_6_wall_s": 25.97,
+      "total_pass": "12/16"
+    },
+    {
+      "variant": "Stage 2A + Dr. GRPO Round 1",
+      "scales": [
+        1.0,
+        1.0,
+        0.0
+      ],
+      "algo_10_pass": "9/10",
+      "algo_10_tokens": 10065,
+      "algo_10_wall_s": 80.36,
+      "suite_6_pass": "5/6",
+      "suite_6_tokens": 4555,
+      "suite_6_wall_s": 33.68,
+      "total_pass": "14/16"
+    },
+    {
+      "variant": "Plato v2 Fast (Full S2A + GRPO R1 + R2)",
+      "scales": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "algo_10_pass": "9/10",
+      "algo_10_tokens": 7593,
+      "algo_10_wall_s": 52.75,
+      "suite_6_pass": "5/6",
+      "suite_6_tokens": 5726,
+      "suite_6_wall_s": 45.1,
+      "total_pass": "14/16",
+      "algo_token_reduction_pct": -39.91,
+      "algo_wall_speedup_x": 1.551,
+      "atem_parallel_tool_tps": 286.98,
+      "atem_dflash2_accept_pct": 66.67
+    },
+    {
+      "variant": "Plato v2 Balanced (WiSE-FT 0.25)",
+      "scales": [
+        0.25,
+        0.25,
+        0.25
+      ],
+      "algo_10_pass": "10/10",
+      "algo_10_tokens": 11953,
+      "algo_10_wall_s": 76.93,
+      "suite_6_pass": "5/6",
+      "suite_6_tokens": 6696,
+      "suite_6_wall_s": 48.75,
+      "total_pass": "15/16",
+      "algo_token_reduction_pct": -5.4,
+      "algo_wall_speedup_x": 1.064,
+      "atem_parallel_tool_tps": 269.9,
+      "atem_dflash2_accept_pct": 63.4
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "model": "/vault/models/muse-glimmer-1.5/gguf/Muse-Glimmer-1.5-30B-Plato-INT4-Q4_K.gguf",
+  "mem_loaded": {
+    "vram_used_gib": 21.02,
+    "vram_total_gib": 23.984,
+    "gtt_used_gib": 0.535,
+    "gtt_total_gib": 15.242
+  },
+  "mem_after": {
+    "vram_used_gib": 21.368,
+    "vram_total_gib": 23.984,
+    "gtt_used_gib": 0.533,
+    "gtt_total_gib": 15.242
+  },
+  "suite_6task_medium": {
+    "passed": 5,
+    "total": 6,
+    "total_tokens": 5726,
+    "total_wall_s": 45.1,
+    "weighted_decode_tps": 134.16,
+    "overall_draft_accept_rate": 0.2673,
+    "tasks": [
+      {
+        "id": "py_lru_cache",
+        "passed": true,
+        "detail": "PASS_LRU",
+        "wall_s": 3.44,
+        "completion_tokens": 559,
+        "reasoning_chars": 581,
+        "answer_chars": 1605,
+        "decode_tps": 179.45,
+        "draft_n": 1275,
+        "draft_n_accepted": 473,
+        "draft_accept_rate": 0.371
+      },
+      {
+        "id": "c_cobs_codec",
+        "passed": false,
+        "detail": "test_cobs: /tmp/tmp970ihj0y/test_cobs.c:80: main: Assertion `elen == 5 && memcmp(enc, e2, 5) == 0' failed.",
+        "wall_s": 32.17,
+        "completion_tokens": 3907,
+        "reasoning_chars": 12723,
+        "answer_chars": 1359,
+        "decode_tps": 122.32,
+        "draft_n": 12705,
+        "draft_n_accepted": 3059,
+        "draft_accept_rate": 0.2408
+      },
+      {
+        "id": "c_ringbuf_bugfix",
+        "passed": true,
+        "detail": "PASS_RB",
+        "wall_s": 1.91,
+        "completion_tokens": 281,
+        "reasoning_chars": 414,
+        "answer_chars": 376,
+        "decode_tps": 177.01,
+        "draft_n": 660,
+        "draft_n_accepted": 236,
+        "draft_accept_rate": 0.3576
+      },
+      {
+        "id": "py_constrained_shortest_path",
+        "passed": true,
+        "detail": "PASS_DIJKSTRA",
+        "wall_s": 2.27,
+        "completion_tokens": 300,
+        "reasoning_chars": 485,
+        "answer_chars": 609,
+        "decode_tps": 149.26,
+        "draft_n": 825,
+        "draft_n_accepted": 244,
+        "draft_accept_rate": 0.2958
+      },
+      {
+        "id": "ee_gpu_math_json",
+        "passed": true,
+        "detail": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)",
+        "wall_s": 3.44,
+        "completion_tokens": 425,
+        "reasoning_chars": 942,
+        "answer_chars": 53,
+        "decode_tps": 133.72,
+        "draft_n": 1320,
+        "draft_n_accepted": 336,
+        "draft_accept_rate": 0.2545
+      },
+      {
+        "id": "bfcl_parallel_tools",
+        "passed": true,
+        "detail": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']",
+        "wall_s": 1.87,
+        "completion_tokens": 254,
+        "reasoning_chars": 82,
+        "answer_chars": 0,
+        "decode_tps": 286.98,
+        "draft_n": 345,
+        "draft_n_accepted": 230,
+        "draft_accept_rate": 0.6667
+      }
+    ]
+  },
+  "algo_10_medium": {
+    "passed": 9,
+    "total": 10,
+    "total_tokens": 7593,
+    "total_wall_s": 52.75,
+    "tasks": [
+      {
+        "id": "1_dijkstra_max_edges",
+        "passed": true,
+        "tok": 419,
+        "think_chars": 856,
+        "wall_s": 3.79,
+        "tps": 118.6,
+        "err": ""
+      },
+      {
+        "id": "2_damerau_levenshtein",
+        "passed": true,
+        "tok": 466,
+        "think_chars": 419,
+        "wall_s": 1.99,
+        "tps": 263.1,
+        "err": ""
+      },
+      {
+        "id": "3_scc_longest_weighted_walk",
+        "passed": true,
+        "tok": 912,
+        "think_chars": 1727,
+        "wall_s": 6.87,
+        "tps": 137.4,
+        "err": ""
+      },
+      {
+        "id": "4_range_add_range_sum",
+        "passed": true,
+        "tok": 770,
+        "think_chars": 1287,
+        "wall_s": 4.78,
+        "tps": 169.9,
+        "err": ""
+      },
+      {
+        "id": "5_regex_dot_star_plus",
+        "passed": true,
+        "tok": 939,
+        "think_chars": 2321,
+        "wall_s": 8.15,
+        "tps": 118.7,
+        "err": ""
+      },
+      {
+        "id": "6_bitmask_hamiltonian_path",
+        "passed": true,
+        "tok": 511,
+        "think_chars": 820,
+        "wall_s": 3.48,
+        "tps": 158.0,
+        "err": ""
+      },
+      {
+        "id": "7_max_flow_residual",
+        "passed": true,
+        "tok": 1676,
+        "think_chars": 4573,
+        "wall_s": 11.98,
+        "tps": 142.8,
+        "err": ""
+      },
+      {
+        "id": "8_sliding_window_median",
+        "passed": false,
+        "tok": 1229,
+        "think_chars": 2500,
+        "wall_s": 6.8,
+        "tps": 187.8,
+        "err": "^^^^^^^^^^\n  File \"/tmp/tmpsancupmc.py\", line 72, in sliding_medians\n    remove(nums[i - k])\n  File \"/tmp/tmpsancupmc.py\", line 58, in remove\n    rebalance()\n  File \"/tmp/tmpsancupmc.py\", line 32, in rebalance\n    val = heapq.heappop(high)\n          ^^^^^^^^^^^^^^^^^^^\nIndexError: index out of range"
+      },
+      {
+        "id": "9_weighted_interval_scheduling",
+        "passed": true,
+        "tok": 334,
+        "think_chars": 629,
+        "wall_s": 2.17,
+        "tps": 174.9,
+        "err": ""
+      },
+      {
+        "id": "10_lex_smallest_toposort",
+        "passed": true,
+        "tok": 337,
+        "think_chars": 688,
+        "wall_s": 2.75,
+        "tps": 132.9,
+        "err": ""
+      }
+    ]
+  },
+  "multimodal_vit_g14": {
+    "wall_s": 7.68,
+    "prompt_tokens": 2090,
+    "decode_tps": 104.66,
+    "response": "The three panel titles are:\n\n- **Input Keyframe (ap_armbar_f0.png)"
+  }
+}
