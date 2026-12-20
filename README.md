@@ -6,7 +6,8 @@
 [![Plato-v5 Coding GGUF](https://img.shields.io/badge/LM%20Studio%20%2F%20GGUF-Plato--v5--Coding--GGUF-green)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Coding-GGUF)
 [![Plato-v5 Heretic GGUF](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v5--Heretic-red)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5-Heretic-Uncensored-GGUF)
 [![Inkling-2-Mini Plato](https://img.shields.io/badge/Looped%20MoE-Inkling--2--Mini--Plato-blue)](https://huggingface.co/smoothovalrock/Inkling-2-Mini-Plato-GGUF)
-[![Plato Collection](https://img.shields.io/badge/Collection-Plato%20Distills-purple)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
+[![Glimmer Collection](https://img.shields.io/badge/Collection-Plato%20Glimmer%201.5-purple)](https://huggingface.co/collections/smoothovalrock/plato-muse-glimmer-15-native-int4-and-heretic-ggufs-6b2750599166be37cabc2400)
+[![Qwen4 Collection](https://img.shields.io/badge/Collection-Plato%20Qwen4%20%26%20MoE-9333ea)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightgrey.svg)](./LICENSE)
 
 **Plato's Key** is a lean, zero-bloat representation-alignment (`HSIC_1` Linear CKA / Orthogonal Procrustes), verifiable bimodal `Dr. GRPO`, and zero-requantization surgical GGUF patching framework proven across three distinct frontier model architectures:

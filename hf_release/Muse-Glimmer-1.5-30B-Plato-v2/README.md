@@ -43,7 +43,7 @@ tags:
 [![Teachers](https://img.shields.io/badge/Dual%20Teachers-Amazon%20Ergo%201.1T%20%2B%20DeepSeek--V4.1--1214-orange?style=flat-square)](#technical-architecture--how-plato-v2-works)
 [![DeepSWE](https://img.shields.io/badge/deepswe--mini%20Base%20Audit-56.25%25%20(Beats%20Opus%204.8%20max)-10b981?style=flat-square)](#1-empirical-deepswe-mini-standing-16-real-docker-swe-repos)
 [![Uncensored Sibling](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v2--Heretic%20(KL%200.0073)-f43f5e?style=flat-square)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)
-[![Collection](https://img.shields.io/badge/Collection-Plato%20Distills-purple?style=flat-square)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
+[![Collection](https://img.shields.io/badge/Collection-Plato%20Glimmer%201.5-purple?style=flat-square)](https://huggingface.co/collections/smoothovalrock/plato-muse-glimmer-15-native-int4-and-heretic-ggufs-6b2750599166be37cabc2400)
 [![Code & W4A8 Kernel](https://img.shields.io/badge/GitHub-platos--key%20%2B%20gfx1100%20W4A8-black?style=flat-square)](https://github.com/Clifford-Swartz/platos-key)
 [![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey?style=flat-square)](./NOTICE.md)
 
