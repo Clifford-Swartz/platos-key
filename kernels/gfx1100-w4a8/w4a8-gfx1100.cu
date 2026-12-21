@@ -7,6 +7,7 @@
 
 #include <cstring>
 #include <mutex>
+#include <type_traits>
 #include <unordered_map>
 
 // ============================================================================
@@ -47,6 +48,44 @@ struct alignas(16) w4a8_y_vec_256 {
 static std::mutex s_w4a8_mutex;
 static std::unordered_map<uintptr_t, int> s_w4a8_tensor_state;
 
+static constexpr int    W4A8_MAX_DEVICES   = 16;
+static constexpr size_t W4A8_Y_CACHE_BYTES = 2 * 1024 * 1024; // 2 MiB persistent stream-0 activation quantize cache
+
+struct w4a8_y_cache_slot {
+    void *    buf       = nullptr;
+    size_t    cap       = 0;
+    bool      valid     = false;
+    bool      is_vec256 = false;
+    uintptr_t src1_lo   = 0;
+    uintptr_t src1_hi   = 0;
+    ggml_type src1_type = GGML_TYPE_COUNT;
+    int64_t   ne10 = 0, ne11 = 0, ne12 = 0, ne13 = 0;
+    size_t    nb11 = 0, nb12 = 0, nb13 = 0;
+};
+
+static w4a8_y_cache_slot s_w4a8_y_cache[W4A8_MAX_DEVICES];
+
+void ggml_cuda_w4a8_gfx1100_reset_src1_cache(int device) {
+    if (device >= 0 && device < W4A8_MAX_DEVICES) {
+        s_w4a8_y_cache[device].valid = false;
+    }
+}
+
+void ggml_cuda_w4a8_gfx1100_invalidate_range(int device, const void * dst_ptr, size_t dst_nbytes) {
+    if (device < 0 || device >= W4A8_MAX_DEVICES || dst_ptr == nullptr || dst_nbytes == 0) {
+        return;
+    }
+    auto & cs = s_w4a8_y_cache[device];
+    if (!cs.valid) {
+        return;
+    }
+    const uintptr_t dlo = reinterpret_cast<uintptr_t>(dst_ptr);
+    const uintptr_t dhi = dlo + dst_nbytes;
+    if (dlo < cs.src1_hi && cs.src1_lo < dhi) {
+        cs.valid = false;
+    }
+}
+
 static bool w4a8_env_enabled() {
     static const bool enabled = []() {
         const char * env = getenv("GGML_HIP_NO_W4A8");
@@ -68,6 +107,9 @@ void ggml_cuda_w4a8_gfx1100_notify_free(const void * dev_ptr, size_t size) {
         } else {
             ++it;
         }
+    }
+    for (int d = 0; d < W4A8_MAX_DEVICES; ++d) {
+        s_w4a8_y_cache[d].valid = false;
     }
 }
 
@@ -319,6 +361,14 @@ static bool w4a8_ensure_repacked(ggml_backend_cuda_context & ctx, const ggml_ten
             stream));
     }
     CUDA_CHECK(cudaStreamSynchronize(stream));
+    if (ctx.device >= 0 && ctx.device < W4A8_MAX_DEVICES) {
+        auto & cs = s_w4a8_y_cache[ctx.device];
+        if (cs.buf == nullptr) {
+            if (cudaMalloc(&cs.buf, W4A8_Y_CACHE_BYTES) == cudaSuccess) {
+                cs.cap = W4A8_Y_CACHE_BYTES;
+            }
+        }
+    }
     s_w4a8_tensor_state[key] = 1;
     return true;
 }
@@ -585,6 +635,20 @@ __global__ void k_w4a8_2176_gemv(
 // Path B: 2 <= ne11 <= 16 Wave32 16-Chained INT8 WMMA (+ Fused SwiGLU)
 // ============================================================================
 
+#if defined(__HIP_DEVICE_COMPILE__)
+template <typename T>
+static __device__ __forceinline__ T w4a8_load_nt8(const T __attribute__((address_space(1))) * p) {
+    using u64_g = const uint64_t __attribute__((address_space(1))) *;
+    const uint64_t raw = __builtin_nontemporal_load(reinterpret_cast<u64_g>(p));
+    return *reinterpret_cast<const T *>(&raw);
+}
+#else
+template <typename T>
+static __device__ __forceinline__ T w4a8_load_nt8(const T * p) {
+    return *p;
+}
+#endif
+
 template <bool HALF_COLS>
 static __device__ __forceinline__ void w4a8_wmma_dot_unit(
         gptr_w4a8 t,
@@ -593,13 +657,13 @@ static __device__ __forceinline__ void w4a8_wmma_dot_unit(
         int h,
         float (&sum)[8]) {
 #if defined(AMD_WMMA_AVAILABLE) && defined(RDNA3)
-    const float2 w_dm = t->dm[m];
+    const float2 w_dm = w4a8_load_nt8(&t->dm[m]);
     w4a8_i32x8_t acc = {0, 0, 0, 0, 0, 0, 0, 0};
 
-    #pragma unroll 2
+    #pragma unroll
     for (int s = 0; s < 8; ++s) {
-        const uint2 qlo = t->q_lo[s][m];
-        const uint2 qhi = t->q_hi[s][m];
+        const uint2 qlo = w4a8_load_nt8(&t->q_lo[s][m]);
+        const uint2 qhi = w4a8_load_nt8(&t->q_hi[s][m]);
 
         const w4a8_i32x4_t b0 = {
             int(qlo.x & 0x0F0F0F0Fu), int(qlo.y & 0x0F0F0F0Fu),
@@ -916,65 +980,143 @@ static void w4a8_dispatch_kernels(
 
     // Path A: Single-token GEMV (ne11 == 1)
     if (ncols == 1) {
-        ggml_cuda_pool_alloc<w4a8_y_vec_256> y_vec(ctx.pool(), size_t(nchan) * nunits);
-        const dim3 q_grid(nunits, nchan, 1);
-        const dim3 q_blk(32, 1, 1);
-        if (src1->type == GGML_TYPE_BF16) {
-            k_quantize_y_w4a8_vec256<nv_bfloat16><<<q_grid, q_blk, 0, stream>>>(
-                static_cast<const nv_bfloat16 *>(src1->data), y_vec.get(), nunits, int(ne12), s12, s13);
+        const size_t need_bytes = size_t(nchan) * nunits * sizeof(w4a8_y_vec_256);
+        const uintptr_t s1_lo = reinterpret_cast<uintptr_t>(src1->data);
+        const uintptr_t s1_hi = s1_lo + ggml_nbytes(src1);
+        auto * cs = (ctx.device >= 0 && ctx.device < W4A8_MAX_DEVICES && ctx.curr_stream_no == 0)
+            ? &s_w4a8_y_cache[ctx.device] : nullptr;
+        const bool can_cache = (cs != nullptr && cs->buf != nullptr && need_bytes <= cs->cap);
+
+        ggml_cuda_pool_alloc<w4a8_y_vec_256> y_vec_pool(ctx.pool());
+        w4a8_y_vec_256 * y_vec_ptr = nullptr;
+        bool cache_hit = false;
+
+        if (can_cache) {
+            y_vec_ptr = static_cast<w4a8_y_vec_256 *>(cs->buf);
+            cache_hit = cs->valid && cs->is_vec256 &&
+                        cs->src1_lo == s1_lo && cs->src1_hi == s1_hi && cs->src1_type == src1->type &&
+                        cs->ne10 == ne10 && cs->ne11 == ne11 && cs->ne12 == ne12 && cs->ne13 == ne13 &&
+                        cs->nb11 == nb11 && cs->nb12 == nb12 && cs->nb13 == nb13;
         } else {
-            k_quantize_y_w4a8_vec256<float><<<q_grid, q_blk, 0, stream>>>(
-                static_cast<const float *>(src1->data), y_vec.get(), nunits, int(ne12), s12, s13);
+            y_vec_pool.alloc(size_t(nchan) * nunits);
+            y_vec_ptr = y_vec_pool.get();
+        }
+
+        if (!cache_hit) {
+            const dim3 q_grid(nunits, nchan, 1);
+            const dim3 q_blk(32, 1, 1);
+            if (src1->type == GGML_TYPE_BF16) {
+                k_quantize_y_w4a8_vec256<nv_bfloat16><<<q_grid, q_blk, 0, stream>>>(
+                    static_cast<const nv_bfloat16 *>(src1->data), y_vec_ptr, nunits, int(ne12), s12, s13);
+            } else {
+                k_quantize_y_w4a8_vec256<float><<<q_grid, q_blk, 0, stream>>>(
+                    static_cast<const float *>(src1->data), y_vec_ptr, nunits, int(ne12), s12, s13);
+            }
+            if (can_cache) {
+                cs->valid     = true;
+                cs->is_vec256 = true;
+                cs->src1_lo   = s1_lo;
+                cs->src1_hi   = s1_hi;
+                cs->src1_type = src1->type;
+                cs->ne10 = ne10; cs->ne11 = ne11; cs->ne12 = ne12; cs->ne13 = ne13;
+                cs->nb11 = nb11; cs->nb12 = nb12; cs->nb13 = nb13;
+            }
         }
 
         const dim3 m_grid(ntiles, 1, nchan);
         const dim3 m_blk(32, 4, 1);
         k_w4a8_2176_gemv<4, FUSED_SWIGLU><<<m_grid, m_blk, 0, stream>>>(
-            x_tiles, g_tiles, y_vec.get(), dst_f32, nunits, nrows, int(ne12), s2, s3);
+            x_tiles, g_tiles, y_vec_ptr, dst_f32, nunits, nrows, int(ne12), s2, s3);
         return;
     }
 
-    // Quantize src1 into 16-column gs=256 INT8 units (shared by Path B and Path C)
+    // Quantize src1 into 16-column gs=256 INT8 units (shared by Path B and Path C, deduplicated across Q/K/V/Gate)
     const int ncg = (ncols + 15) / 16;
-    ggml_cuda_pool_alloc<w4a8_y_unit_256> y_units(ctx.pool(), size_t(nchan) * ncg * nunits);
-    {
+    const size_t need_bytes = size_t(nchan) * ncg * nunits * sizeof(w4a8_y_unit_256);
+    const uintptr_t s1_lo = reinterpret_cast<uintptr_t>(src1->data);
+    const uintptr_t s1_hi = s1_lo + ggml_nbytes(src1);
+    auto * cs = (ctx.device >= 0 && ctx.device < W4A8_MAX_DEVICES && ctx.curr_stream_no == 0)
+        ? &s_w4a8_y_cache[ctx.device] : nullptr;
+    const bool can_cache = (cs != nullptr && cs->buf != nullptr && need_bytes <= cs->cap);
+
+    ggml_cuda_pool_alloc<w4a8_y_unit_256> y_units_pool(ctx.pool());
+    w4a8_y_unit_256 * y_units_ptr = nullptr;
+    bool cache_hit = false;
+
+    if (can_cache) {
+        y_units_ptr = static_cast<w4a8_y_unit_256 *>(cs->buf);
+        cache_hit = cs->valid && !cs->is_vec256 &&
+                    cs->src1_lo == s1_lo && cs->src1_hi == s1_hi && cs->src1_type == src1->type &&
+                    cs->ne10 == ne10 && cs->ne11 == ne11 && cs->ne12 == ne12 && cs->ne13 == ne13 &&
+                    cs->nb11 == nb11 && cs->nb12 == nb12 && cs->nb13 == nb13;
+    } else {
+        y_units_pool.alloc(size_t(nchan) * ncg * nunits);
+        y_units_ptr = y_units_pool.get();
+    }
+
+    if (!cache_hit) {
         const dim3 q_grid((ncg * 16) / 4, nunits, nchan);
         const dim3 q_blk(32, 4, 1);
         if (src1->type == GGML_TYPE_BF16) {
             k_quantize_y_w4a8_unit256<nv_bfloat16><<<q_grid, q_blk, 0, stream>>>(
-                static_cast<const nv_bfloat16 *>(src1->data), y_units.get(),
+                static_cast<const nv_bfloat16 *>(src1->data), y_units_ptr,
                 nunits, ncols, ncg, int(ne12), s11, s12, s13);
         } else {
             k_quantize_y_w4a8_unit256<float><<<q_grid, q_blk, 0, stream>>>(
-                static_cast<const float *>(src1->data), y_units.get(),
+                static_cast<const float *>(src1->data), y_units_ptr,
                 nunits, ncols, ncg, int(ne12), s11, s12, s13);
+        }
+        if (can_cache) {
+            cs->valid     = true;
+            cs->is_vec256 = false;
+            cs->src1_lo   = s1_lo;
+            cs->src1_hi   = s1_hi;
+            cs->src1_type = src1->type;
+            cs->ne10 = ne10; cs->ne11 = ne11; cs->ne12 = ne12; cs->ne13 = ne13;
+            cs->nb11 = nb11; cs->nb12 = nb12; cs->nb13 = nb13;
         }
     }
 
     // Path B: DFlash-2 draft & verify (2 <= ne11 <= 16)
+    // Empirically tuned on gfx1100 (RX 7900 XTX) with nontemporal weight loads + full unroll:
+    //   FUSED_SWIGLU (N>=8192): <4,1> = 863 GB/s (0 LDS, 0 barriers)
+    //   non-fused    (N>4096) : <2,2> = 824-826 GB/s
+    //   non-fused    (N>2048) : <1,2> = 704 GB/s
+    //   non-fused    (N<=2048): <1,4> = 360 GB/s (keeps all 96 CUs busy)
     if (ncols <= 16) {
         const dim3 m_blk(32, 4, 1);
-        const bool use_ks2 = FUSED_SWIGLU ? (nrows >= 4096) : (nrows >= 16384);
+        auto launch = [&](auto half_tag) {
+            constexpr bool HALF = decltype(half_tag)::value;
+            if constexpr (FUSED_SWIGLU) {
+                if (nrows >= 8192) {
+                    const dim3 m_grid((nrows + 63) / 64, 1, nchan);
+                    k_w4a8_2176_wmma_few<4, 1, HALF, true><<<m_grid, m_blk, 0, stream>>>(
+                        x_tiles, g_tiles, y_units_ptr, dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
+                } else {
+                    const dim3 m_grid((nrows + 31) / 32, 1, nchan);
+                    k_w4a8_2176_wmma_few<2, 2, HALF, true><<<m_grid, m_blk, 0, stream>>>(
+                        x_tiles, g_tiles, y_units_ptr, dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
+                }
+            } else {
+                if (nrows > 4096) {
+                    const dim3 m_grid((nrows + 31) / 32, 1, nchan);
+                    k_w4a8_2176_wmma_few<2, 2, HALF, false><<<m_grid, m_blk, 0, stream>>>(
+                        x_tiles, nullptr, y_units_ptr, dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
+                } else if (nrows > 2048) {
+                    const dim3 m_grid(ntiles, 1, nchan);
+                    k_w4a8_2176_wmma_few<1, 2, HALF, false><<<m_grid, dim3(32, 2, 1), 0, stream>>>(
+                        x_tiles, nullptr, y_units_ptr, dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
+                } else {
+                    const dim3 m_grid(ntiles, 1, nchan);
+                    k_w4a8_2176_wmma_few<1, 4, HALF, false><<<m_grid, m_blk, 0, stream>>>(
+                        x_tiles, nullptr, y_units_ptr, dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
+                }
+            }
+        };
         if (ncols <= 8) {
-            if (use_ks2) {
-                const dim3 m_grid((nrows + 31) / 32, 1, nchan);
-                k_w4a8_2176_wmma_few<2, 2, true, FUSED_SWIGLU><<<m_grid, m_blk, 0, stream>>>(
-                    x_tiles, g_tiles, y_units.get(), dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
-            } else {
-                const dim3 m_grid(ntiles, 1, nchan);
-                k_w4a8_2176_wmma_few<1, 4, true, FUSED_SWIGLU><<<m_grid, m_blk, 0, stream>>>(
-                    x_tiles, g_tiles, y_units.get(), dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
-            }
+            launch(std::true_type{});
         } else {
-            if (use_ks2) {
-                const dim3 m_grid((nrows + 31) / 32, 1, nchan);
-                k_w4a8_2176_wmma_few<2, 2, false, FUSED_SWIGLU><<<m_grid, m_blk, 0, stream>>>(
-                    x_tiles, g_tiles, y_units.get(), dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
-            } else {
-                const dim3 m_grid(ntiles, 1, nchan);
-                k_w4a8_2176_wmma_few<1, 4, false, FUSED_SWIGLU><<<m_grid, m_blk, 0, stream>>>(
-                    x_tiles, g_tiles, y_units.get(), dst_f32, nunits, nrows, ncols, int(ne12), s1, s2, s3);
-            }
+            launch(std::false_type{});
         }
         return;
     }
@@ -985,16 +1127,16 @@ static void w4a8_dispatch_kernels(
     if constexpr (FUSED_SWIGLU) {
         const dim3 p_grid(grid_x, (ncg + 1) / 2, nchan);
         k_w4a8_2176_wmma_prefill<2, true><<<p_grid, p_blk, 0, stream>>>(
-            x_tiles, g_tiles, y_units.get(), dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
+            x_tiles, g_tiles, y_units_ptr, dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
     } else {
         if (ncg >= 4) {
             const dim3 p_grid(grid_x, (ncg + 3) / 4, nchan);
             k_w4a8_2176_wmma_prefill<4, false><<<p_grid, p_blk, 0, stream>>>(
-                x_tiles, nullptr, y_units.get(), dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
+                x_tiles, nullptr, y_units_ptr, dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
         } else {
             const dim3 p_grid(grid_x, (ncg + 1) / 2, nchan);
             k_w4a8_2176_wmma_prefill<2, false><<<p_grid, p_blk, 0, stream>>>(
-                x_tiles, nullptr, y_units.get(), dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
+                x_tiles, nullptr, y_units_ptr, dst_f32, nunits, nrows, ncols, ncg, int(ne12), s1, s2, s3);
         }
     }
 }
@@ -1054,11 +1196,208 @@ bool ggml_cuda_try_mul_mat_w4a8_gfx1100(
     return true;
 }
 
+// ============================================================================
+// Fused DFlash-2 2-Tap Block-Causal Dynamic Depthwise Convolution (float4)
+// Collapses the 20-node build_dflash2_conv subgraph into 1 HIP kernel launch.
+// ============================================================================
+
+__global__ void k_dflash2_conv_k2_f32(
+        const float4 * __restrict__ hidden4,
+        const float  * __restrict__ dynamic,
+        const float4 * __restrict__ base4,
+        float4       * __restrict__ dst4,
+        int32_t n_vec,
+        int32_t block_size,
+        int32_t group_vec,
+        int32_t n_groups,
+        int32_t side) {
+    const int32_t v4 = int32_t(blockIdx.x) * blockDim.x + threadIdx.x;
+    const int32_t t  = int32_t(blockIdx.y);
+    if (v4 >= n_vec) {
+        return;
+    }
+
+    const int32_t g   = v4 / group_vec;
+    const int32_t pos = t % block_size;
+
+    const float * dyn_ts = dynamic + (int64_t(t) * 4 + int64_t(side) * 2) * n_groups;
+    const float   c0     = dyn_ts[g];
+    const float   c1     = dyn_ts[n_groups + g];
+
+    const float4 * b_side = base4 + int64_t(side) * 2 * n_vec;
+    const float4   b0     = b_side[v4];
+    const float4   b1     = b_side[n_vec + v4];
+
+    const float4 h0 = hidden4[int64_t(t) * n_vec + v4];
+    float4 out;
+    out.x = (b0.x + c0) * h0.x;
+    out.y = (b0.y + c0) * h0.y;
+    out.z = (b0.z + c0) * h0.z;
+    out.w = (b0.w + c0) * h0.w;
+
+    if (pos > 0) {
+        const float4 hp = hidden4[int64_t(t - 1) * n_vec + v4];
+        out.x += (b1.x + c1) * hp.x;
+        out.y += (b1.y + c1) * hp.y;
+        out.z += (b1.z + c1) * hp.z;
+        out.w += (b1.w + c1) * hp.w;
+    }
+
+    dst4[int64_t(t) * n_vec + v4] = out;
+}
+
+int ggml_cuda_match_dflash2_conv(const ggml_cgraph * cgraph, int i, ggml_cuda_dflash2_conv_match & match) {
+    static constexpr ggml_op ops[20] = {
+        GGML_OP_CONT,    GGML_OP_RESHAPE, GGML_OP_REPEAT,  GGML_OP_VIEW,    GGML_OP_RESHAPE,
+        GGML_OP_ADD,     GGML_OP_VIEW,    GGML_OP_CONT,    GGML_OP_RESHAPE, GGML_OP_RESHAPE,
+        GGML_OP_RESHAPE, GGML_OP_MUL,     GGML_OP_VIEW,    GGML_OP_CONT,    GGML_OP_RESHAPE,
+        GGML_OP_VIEW,    GGML_OP_PAD,     GGML_OP_RESHAPE, GGML_OP_MUL,     GGML_OP_ADD,
+    };
+    constexpr int n = 20;
+    if (i < 0 || i + n > cgraph->n_nodes || cgraph->nodes[i]->op != GGML_OP_CONT || cgraph->nodes[i + 16]->op != GGML_OP_PAD) {
+        return 0;
+    }
+    for (int k = 0; k < n; ++k) {
+        if (cgraph->nodes[i + k]->op != ops[k]) {
+            return 0;
+        }
+    }
+
+    ggml_tensor * const * nd = cgraph->nodes + i;
+    const ggml_tensor * coeffs_side = nd[0]->src[0];
+    if (!coeffs_side || coeffs_side->op != GGML_OP_VIEW) {
+        return 0;
+    }
+    const ggml_tensor * coeffs = coeffs_side->src[0];
+    if (!coeffs || coeffs->op != GGML_OP_RESHAPE) {
+        return 0;
+    }
+    const ggml_tensor * dynamic = coeffs->src[0];
+    const ggml_tensor * base    = nd[3]->src[0];
+    const ggml_tensor * blocks  = nd[9];
+    const ggml_tensor * hidden  = blocks->src[0];
+    ggml_tensor *       dst     = nd[19];
+
+    if (!dynamic || !base || !hidden || !dst) {
+        return 0;
+    }
+    if (nd[1]->src[0] != nd[0] || nd[2]->src[0] != nd[1] || nd[4]->src[0] != nd[3] ||
+        nd[5]->src[0] != nd[2] || nd[5]->src[1] != nd[4] ||
+        nd[6]->src[0] != nd[5] || nd[7]->src[0] != nd[6] || nd[8]->src[0] != nd[7] ||
+        nd[10]->src[0] != nd[9] || nd[11]->src[0] != nd[8] || nd[11]->src[1] != nd[10] ||
+        nd[12]->src[0] != nd[5] || nd[13]->src[0] != nd[12] || nd[14]->src[0] != nd[13] ||
+        nd[15]->src[0] != nd[9] || nd[16]->src[0] != nd[15] || nd[17]->src[0] != nd[16] ||
+        nd[18]->src[0] != nd[14] || nd[18]->src[1] != nd[17] ||
+        nd[19]->src[0] != nd[11] || nd[19]->src[1] != nd[18]) {
+        return 0;
+    }
+
+    for (const ggml_tensor * t : { hidden, dynamic, base, (const ggml_tensor *) dst }) {
+        if (t->type != GGML_TYPE_F32 || !ggml_is_contiguous(t)) {
+            return 0;
+        }
+    }
+
+    const int64_t hidden_size = blocks->ne[0];
+    const int64_t block_size  = blocks->ne[1];
+    const int64_t n_blocks    = blocks->ne[2];
+    const int64_t n_tokens    = block_size * n_blocks;
+    const int64_t n_groups    = coeffs->ne[0];
+    const int64_t kernel_size = coeffs->ne[1];
+
+    if (kernel_size != 2 || coeffs->ne[2] != 2 || coeffs->ne[3] != n_tokens ||
+        block_size < 2 || n_blocks < 1 || n_groups < 1 || (hidden_size % n_groups) != 0) {
+        return 0;
+    }
+    const int64_t group_size = hidden_size / n_groups;
+    if ((hidden_size % 4) != 0 || (group_size % 4) != 0) {
+        return 0;
+    }
+    if (hidden->ne[0] != hidden_size || hidden->ne[1] != n_tokens ||
+        dst->ne[0]    != hidden_size || dst->ne[1]    != n_tokens ||
+        base->ne[0]   != hidden_size || base->ne[1]   != 2 || base->ne[2] != 2) {
+        return 0;
+    }
+
+    int32_t side = -1;
+    if (coeffs_side->view_offs == 0 && nd[3]->view_offs == 0) {
+        side = 0;
+    } else if (coeffs_side->view_offs == coeffs->nb[2] && nd[3]->view_offs == base->nb[2]) {
+        side = 1;
+    } else {
+        return 0;
+    }
+    if (nd[6]->view_offs != 0 || nd[12]->view_offs != nd[5]->nb[2]) {
+        return 0;
+    }
+
+    for (int k = 0; k < n; ++k) {
+        if ((nd[k]->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
+            return 0;
+        }
+        if (k < n - 1) {
+            if (nd[k]->flags & GGML_TENSOR_FLAG_OUTPUT) {
+                return 0;
+            }
+            const int expected_uses = (k == 5 || k == 9) ? 2 : 1;
+            if (ggml_node_get_use_count(cgraph, i + k) != expected_uses) {
+                return 0;
+            }
+        }
+    }
+
+    match.hidden      = hidden;
+    match.dynamic     = dynamic;
+    match.base        = base;
+    match.dst         = dst;
+    match.hidden_size = int32_t(hidden_size);
+    match.n_tokens    = int32_t(n_tokens);
+    match.block_size  = int32_t(block_size);
+    match.group_size  = int32_t(group_size);
+    match.n_groups    = int32_t(n_groups);
+    match.side        = side;
+    return n;
+}
+
+int ggml_cuda_try_fuse_dflash2_conv(ggml_backend_cuda_context * cuda_ctx, ggml_cgraph * cgraph, int i) {
+    ggml_cuda_dflash2_conv_match match;
+    const int n = ggml_cuda_match_dflash2_conv(cgraph, i, match);
+    if (n == 0) {
+        return 0;
+    }
+    if (ggml_cuda_tensors_overlap(match.dst, match.hidden) ||
+        ggml_cuda_tensors_overlap(match.dst, match.dynamic) ||
+        ggml_cuda_tensors_overlap(match.dst, match.base)) {
+        return 0;
+    }
+    if ((reinterpret_cast<uintptr_t>(match.hidden->data) & 15u) != 0 ||
+        (reinterpret_cast<uintptr_t>(match.base->data)   & 15u) != 0 ||
+        (reinterpret_cast<uintptr_t>(match.dst->data)    & 15u) != 0) {
+        return 0;
+    }
+
+    const int32_t n_vec     = match.hidden_size / 4;
+    const int32_t group_vec = match.group_size / 4;
+    const dim3 blk(256, 1, 1);
+    const dim3 grid((n_vec + 255) / 256, match.n_tokens, 1);
+    k_dflash2_conv_k2_f32<<<grid, blk, 0, cuda_ctx->stream()>>>(
+        reinterpret_cast<const float4 *>(match.hidden->data),
+        reinterpret_cast<const float  *>(match.dynamic->data),
+        reinterpret_cast<const float4 *>(match.base->data),
+        reinterpret_cast<float4       *>(match.dst->data),
+        n_vec, match.block_size, group_vec, match.n_groups, match.side);
+    return n - 1;
+}
+
 #else // !defined(GGML_USE_HIP)
 
 void ggml_cuda_w4a8_gfx1100_notify_free(const void *, size_t) {}
+void ggml_cuda_w4a8_gfx1100_reset_src1_cache(int) {}
+void ggml_cuda_w4a8_gfx1100_invalidate_range(int, const void *, size_t) {}
 bool ggml_cuda_w4a8_gfx1100_owns_tensor(const ggml_tensor *, int) { return false; }
 bool ggml_cuda_w4a8_gfx1100_fusion_matches(const ggml_tensor *, const ggml_tensor *, const ggml_tensor *, int) { return false; }
 bool ggml_cuda_try_mul_mat_w4a8_gfx1100(ggml_backend_cuda_context &, const ggml_tensor *, const ggml_tensor *, ggml_tensor *, const ggml_cuda_mm_fusion_args_host *) { return false; }
+int ggml_cuda_match_dflash2_conv(const ggml_cgraph *, int, ggml_cuda_dflash2_conv_match &) { return 0; }
+int ggml_cuda_try_fuse_dflash2_conv(ggml_backend_cuda_context *, ggml_cgraph *, int) { return 0; }
 
 #endif // defined(GGML_USE_HIP)

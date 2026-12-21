@@ -1,0 +1,620 @@
+{
+  "timestamp": "2026-12-20T22:06:55Z",
+  "hardware": "AMD Radeon RX 7900 XTX 24GB (gfx1100, ROCm 7.14)",
+  "ab_5prompt_low": {
+    "fused_stock": {
+      "label": "FUSED_STOCK_DFLASH",
+      "weighted_tps": 176.24,
+      "accept_pct": 27.97,
+      "mean_len": 5.213,
+      "ms_per_round": 29.58,
+      "total_tokens": 2024,
+      "total_decode_s": 11.485,
+      "vram": {
+        "vram_used_gib": 19.115,
+        "vram_total_gib": 23.984,
+        "gtt_used_gib": 0.363
+      },
+      "rows": {
+        "py_bfs": {
+          "tokens": 493,
+          "tps": 181.04,
+          "draft_accepted": 400,
+          "draft_total": 1380,
+          "accept_pct": 28.99,
+          "mean_len": 5.359,
+          "ms_per_round": 29.54
+        },
+        "c_crc32": {
+          "tokens": 512,
+          "tps": 139.92,
+          "draft_accepted": 386,
+          "draft_total": 1850,
+          "accept_pct": 20.86,
+          "mean_len": 4.151,
+          "ms_per_round": 29.61
+        },
+        "rust_stk": {
+          "tokens": 512,
+          "tps": 180.13,
+          "draft_accepted": 414,
+          "draft_total": 1454,
+          "accept_pct": 28.47,
+          "mean_len": 5.282,
+          "ms_per_round": 29.27
+        },
+        "math_rc": {
+          "tokens": 384,
+          "tps": 203.01,
+          "draft_accepted": 319,
+          "draft_total": 960,
+          "accept_pct": 33.23,
+          "mean_len": 6.0,
+          "ms_per_round": 29.48
+        },
+        "json_tools": {
+          "tokens": 123,
+          "tps": 311.63,
+          "draft_accepted": 110,
+          "draft_total": 180,
+          "accept_pct": 61.11,
+          "mean_len": 10.25,
+          "ms_per_round": 32.62
+        }
+      }
+    },
+    "v3_ste_kl": {
+      "label": "V3_STE_KL_DFLASH",
+      "weighted_tps": 174.62,
+      "accept_pct": 27.86,
+      "mean_len": 5.2,
+      "ms_per_round": 29.78,
+      "total_tokens": 1970,
+      "total_decode_s": 11.282,
+      "vram": {
+        "vram_used_gib": 19.106,
+        "vram_total_gib": 23.984,
+        "gtt_used_gib": 0.365
+      },
+      "rows": {
+        "py_bfs": {
+          "tokens": 435,
+          "tps": 189.59,
+          "draft_accepted": 357,
+          "draft_total": 1155,
+          "accept_pct": 30.91,
+          "mean_len": 5.649,
+          "ms_per_round": 29.73
+        },
+        "c_crc32": {
+          "tokens": 512,
+          "tps": 145.29,
+          "draft_accepted": 391,
+          "draft_total": 1763,
+          "accept_pct": 22.18,
+          "mean_len": 4.356,
+          "ms_per_round": 29.92
+        },
+        "rust_stk": {
+          "tokens": 512,
+          "tps": 168.02,
+          "draft_accepted": 407,
+          "draft_total": 1554,
+          "accept_pct": 26.19,
+          "mean_len": 4.942,
+          "ms_per_round": 29.36
+        },
+        "math_rc": {
+          "tokens": 384,
+          "tps": 185.04,
+          "draft_accepted": 313,
+          "draft_total": 1046,
+          "accept_pct": 29.92,
+          "mean_len": 5.507,
+          "ms_per_round": 29.68
+        },
+        "json_tools": {
+          "tokens": 127,
+          "tps": 345.7,
+          "draft_accepted": 115,
+          "draft_total": 165,
+          "accept_pct": 69.7,
+          "mean_len": 11.545,
+          "ms_per_round": 33.13
+        }
+      }
+    },
+    "greedy_exact_match": {
+      "py_bfs": false,
+      "c_crc32": false,
+      "rust_stk": false,
+      "math_rc": false,
+      "json_tools": false
+    },
+    "speedup_pct_vs_fused_stock": -0.92
+  },
+  "suite_6task_64k_mmproj_medium": {
+    "pre_superopt_original": {
+      "weighted_decode_tps": 135.88,
+      "overall_draft_accept_rate": 0.2636,
+      "total_wall_s": 41.66
+    },
+    "fused_stock": {
+      "mem_loaded": {},
+      "mem_after": {
+        "vram_used_gib": 22.138,
+        "vram_total_gib": 23.984,
+        "gtt_used_gib": 0.363,
+        "gtt_total_gib": 15.242
+      },
+      "passed": 4,
+      "total": 6,
+      "total_tokens": 3768,
+      "total_wall_s": 23.41,
+      "weighted_decode_tps": 183.15,
+      "overall_draft_accept_rate": 0.2813,
+      "est_mean_tokens_per_verify": 5.22,
+      "tasks": [
+        {
+          "id": "py_lru_cache",
+          "passed": true,
+          "detail": "PASS_LRU",
+          "wall_s": 3.91,
+          "completion_tokens": 684,
+          "reasoning_chars": 1017,
+          "answer_chars": 1644,
+          "decode_tps": 189.31,
+          "prefill_tps": 779.07,
+          "draft_n": 1845,
+          "draft_n_accepted": 561,
+          "draft_accept_rate": 0.3041
+        },
+        {
+          "id": "c_cobs_codec",
+          "passed": false,
+          "detail": "test_cobs: /tmp/tmpi8_dn61e/test_cobs.c:72: main: Assertion `elen == 5 && memcmp(enc, e2, 5) == 0' failed.",
+          "wall_s": 8.97,
+          "completion_tokens": 1346,
+          "reasoning_chars": 3552,
+          "answer_chars": 1143,
+          "decode_tps": 153.52,
+          "prefill_tps": 526.25,
+          "draft_n": 4455,
+          "draft_n_accepted": 1048,
+          "draft_accept_rate": 0.2352
+        },
+        {
+          "id": "c_ringbuf_bugfix",
+          "passed": true,
+          "detail": "PASS_RB",
+          "wall_s": 2.4,
+          "completion_tokens": 530,
+          "reasoning_chars": 1131,
+          "answer_chars": 342,
+          "decode_tps": 247.5,
+          "prefill_tps": 669.37,
+          "draft_n": 1080,
+          "draft_n_accepted": 457,
+          "draft_accept_rate": 0.4231
+        },
+        {
+          "id": "py_constrained_shortest_path",
+          "passed": false,
+          "detail": "Traceback (most recent call last):\n  File \"/tmp/tmp2krqsrbv.py\", line 36, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 3) == 14, f\"got {shortest_path_max_edges(6, edges, 0, 5, 3)}\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: got 12",
+          "wall_s": 4.08,
+          "completion_tokens": 630,
+          "reasoning_chars": 1594,
+          "answer_chars": 749,
+          "decode_tps": 163.06,
+          "prefill_tps": 551.06,
+          "draft_n": 1980,
+          "draft_n_accepted": 497,
+          "draft_accept_rate": 0.251
+        },
+        {
+          "id": "ee_gpu_math_json",
+          "passed": true,
+          "detail": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)",
+          "wall_s": 1.98,
+          "completion_tokens": 283,
+          "reasoning_chars": 612,
+          "answer_chars": 53,
+          "decode_tps": 162.99,
+          "prefill_tps": 651.74,
+          "draft_n": 885,
+          "draft_n_accepted": 223,
+          "draft_accept_rate": 0.252
+        },
+        {
+          "id": "bfcl_parallel_tools",
+          "passed": true,
+          "detail": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']",
+          "wall_s": 2.07,
+          "completion_tokens": 295,
+          "reasoning_chars": 280,
+          "answer_chars": 0,
+          "decode_tps": 250.64,
+          "prefill_tps": 1078.76,
+          "draft_n": 570,
+          "draft_n_accepted": 256,
+          "draft_accept_rate": 0.4491
+        }
+      ],
+      "est_ms_per_round": 28.5
+    },
+    "v3_ste_kl": {
+      "mem_loaded": {
+        "vram_used_gib": 22.186,
+        "vram_total_gib": 23.984,
+        "gtt_used_gib": 0.367
+      },
+      "mem_after": {
+        "vram_used_gib": 22.205,
+        "vram_total_gib": 23.984,
+        "gtt_used_gib": 0.361,
+        "gtt_total_gib": 15.242
+      },
+      "passed": 4,
+      "total": 6,
+      "total_tokens": 7055,
+      "total_wall_s": 30.31,
+      "weighted_decode_tps": 271.88,
+      "overall_draft_accept_rate": 0.4351,
+      "est_mean_tokens_per_verify": 7.53,
+      "tasks": [
+        {
+          "id": "py_lru_cache",
+          "passed": true,
+          "detail": "PASS_LRU",
+          "wall_s": 4.13,
+          "completion_tokens": 821,
+          "reasoning_chars": 1596,
+          "answer_chars": 1650,
+          "decode_tps": 214.35,
+          "prefill_tps": 769.01,
+          "draft_n": 1950,
+          "draft_n_accepted": 690,
+          "draft_accept_rate": 0.3538
+        },
+        {
+          "id": "c_cobs_codec",
+          "passed": false,
+          "detail": "compile_err: ze_t elen = cobs_encode(v1, sizeof(v1), enc);\n      |                   ^~~~~~~~~~~\n/tmp/tmpshejgfng/test_cobs.c:13:19: error: implicit declaration of function \u2018cobs_decode\u2019 [-Wimplicit-function-declaration]\n   13 |     size_t dlen = cobs_decode(enc, elen, dec);\n      |                   ^~~~~~~~~~~",
+          "wall_s": 12.61,
+          "completion_tokens": 4096,
+          "reasoning_chars": 6933,
+          "answer_chars": 0,
+          "decode_tps": 330.21,
+          "prefill_tps": 525.36,
+          "draft_n": 6141,
+          "draft_n_accepted": 3685,
+          "draft_accept_rate": 0.6001
+        },
+        {
+          "id": "c_ringbuf_bugfix",
+          "passed": true,
+          "detail": "PASS_RB",
+          "wall_s": 6.78,
+          "completion_tokens": 1063,
+          "reasoning_chars": 2981,
+          "answer_chars": 397,
+          "decode_tps": 162.59,
+          "prefill_tps": 706.99,
+          "draft_n": 3315,
+          "draft_n_accepted": 841,
+          "draft_accept_rate": 0.2537
+        },
+        {
+          "id": "py_constrained_shortest_path",
+          "passed": false,
+          "detail": "Traceback (most recent call last):\n  File \"/tmp/tmpsqj9y32d.py\", line 30, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 3) == 14, f\"got {shortest_path_max_edges(6, edges, 0, 5, 3)}\"\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: got 12",
+          "wall_s": 2.72,
+          "completion_tokens": 456,
+          "reasoning_chars": 1118,
+          "answer_chars": 529,
+          "decode_tps": 182.91,
+          "prefill_tps": 542.31,
+          "draft_n": 1275,
+          "draft_n_accepted": 370,
+          "draft_accept_rate": 0.2902
+        },
+        {
+          "id": "ee_gpu_math_json",
+          "passed": true,
+          "detail": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)",
+          "wall_s": 1.89,
+          "completion_tokens": 318,
+          "reasoning_chars": 759,
+          "answer_chars": 53,
+          "decode_tps": 191.94,
+          "prefill_tps": 660.24,
+          "draft_n": 840,
+          "draft_n_accepted": 261,
+          "draft_accept_rate": 0.3107
+        },
+        {
+          "id": "bfcl_parallel_tools",
+          "passed": true,
+          "detail": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']",
+          "wall_s": 2.18,
+          "completion_tokens": 301,
+          "reasoning_chars": 318,
+          "answer_chars": 0,
+          "decode_tps": 240.28,
+          "prefill_tps": 1034.3,
+          "draft_n": 525,
+          "draft_n_accepted": 265,
+          "draft_accept_rate": 0.5048
+        }
+      ],
+      "est_ms_per_round": 27.7
+    },
+    "speedup_pct_vs_fused_stock": 48.45,
+    "speedup_pct_vs_original_135_88": 100.09
+  },
+  "vision_vit_g14_smoke": {
+    "ok": true,
+    "ocr_hits": {
+      "PIC32CM5164": true,
+      "3.30V": true,
+      "0xA55A": true
+    },
+    "content": "{\"mcu\":\"PIC32CM5164\",\"vdd\":\"3.30V\",\"crc\":\"0xA55A\"}",
+    "wall_s": 1.04,
+    "prompt_n": 375,
+    "prefill_tps": 533.47,
+    "predicted_n": 76,
+    "decode_tps": 231.12,
+    "draft_accepted": 64,
+    "draft_total": 165,
+    "accept_pct": 38.79,
+    "vram_after_vision": {
+      "vram_used_gib": 22.256,
+      "vram_total_gib": 23.984,
+      "gtt_used_gib": 0.357
+    }
+  },
+  "plato_v2_fast_transfer_5prompt": {
+    "label": "FAST_TARGET_V3_DFLASH",
+    "weighted_tps": 199.58,
+    "accept_pct": 33.04,
+    "mean_len": 5.972,
+    "ms_per_round": 29.92,
+    "total_tokens": 1940,
+    "total_decode_s": 9.72,
+    "vram": {
+      "vram_used_gib": 19.107,
+      "vram_total_gib": 23.984,
+      "gtt_used_gib": 0.363
+    },
+    "rows": {
+      "py_bfs": {
+        "tokens": 446,
+        "tps": 195.86,
+        "draft_accepted": 370,
+        "draft_total": 1125,
+        "accept_pct": 32.89,
+        "mean_len": 5.947,
+        "ms_per_round": 30.29
+      },
+      "c_crc32": {
+        "tokens": 512,
+        "tps": 168.98,
+        "draft_accepted": 408,
+        "draft_total": 1543,
+        "accept_pct": 26.44,
+        "mean_len": 4.977,
+        "ms_per_round": 29.4
+      },
+      "rust_stk": {
+        "tokens": 491,
+        "tps": 219.31,
+        "draft_accepted": 415,
+        "draft_total": 1125,
+        "accept_pct": 36.89,
+        "mean_len": 6.547,
+        "ms_per_round": 29.79
+      },
+      "math_rc": {
+        "tokens": 368,
+        "tps": 194.62,
+        "draft_accepted": 304,
+        "draft_total": 945,
+        "accept_pct": 32.17,
+        "mean_len": 5.841,
+        "ms_per_round": 29.93
+      },
+      "json_tools": {
+        "tokens": 123,
+        "tps": 400.91,
+        "draft_accepted": 113,
+        "draft_total": 135,
+        "accept_pct": 83.7,
+        "mean_len": 13.667,
+        "ms_per_round": 33.81
+      }
+    }
+  },
+  "idle_vram_after_cleanup": {
+    "vram_used_gib": 1.963,
+    "vram_total_gib": 23.984,
+    "gtt_used_gib": 0.355
+  },
+  "tiebreaker_12prompt_medium_and_fast_baseline": {
+    "her_stk": {
+      "tag": "HERETIC_12P_MED_STOCK",
+      "w_tps": 124.44,
+      "acc": 17.82,
+      "len": 3.701,
+      "ms_r": 29.74,
+      "tok": 3525,
+      "per_prompt": {
+        "py_trie": [
+          312,
+          155.6,
+          23.9
+        ],
+        "c_spi_dma": [
+          320,
+          85.9,
+          10.1
+        ],
+        "rust_lru": [
+          320,
+          137.2,
+          19.9
+        ],
+        "ts_debounce": [
+          256,
+          104.7,
+          13.9
+        ],
+        "sql_window": [
+          256,
+          119.7,
+          16.8
+        ],
+        "ee_buck": [
+          320,
+          187.4,
+          30.2
+        ],
+        "gpu_roof": [
+          320,
+          142.3,
+          21.2
+        ],
+        "tools_mcu": [
+          205,
+          300.8,
+          55.2
+        ],
+        "tools_shop": [
+          256,
+          183.5,
+          30.5
+        ],
+        "sec_rop": [
+          320,
+          78.3,
+          8.6
+        ],
+        "rev_elf": [
+          320,
+          144.1,
+          21.6
+        ],
+        "sys_hip": [
+          320,
+          93.2,
+          12.4
+        ]
+      }
+    },
+    "her_v3": {
+      "tag": "HERETIC_12P_MED_V3",
+      "w_tps": 127.63,
+      "acc": 18.58,
+      "len": 3.817,
+      "ms_r": 29.9,
+      "tok": 3529,
+      "per_prompt": {
+        "py_trie": [
+          320,
+          235.8,
+          41.1
+        ],
+        "c_spi_dma": [
+          320,
+          99.0,
+          12.6
+        ],
+        "rust_lru": [
+          320,
+          97.7,
+          12.6
+        ],
+        "ts_debounce": [
+          256,
+          161.6,
+          24.9
+        ],
+        "sql_window": [
+          256,
+          106.6,
+          14.5
+        ],
+        "ee_buck": [
+          320,
+          184.4,
+          29.5
+        ],
+        "gpu_roof": [
+          320,
+          137.7,
+          20.8
+        ],
+        "tools_mcu": [
+          205,
+          361.2,
+          68.9
+        ],
+        "tools_shop": [
+          252,
+          316.8,
+          60.4
+        ],
+        "sec_rop": [
+          320,
+          71.0,
+          7.2
+        ],
+        "rev_elf": [
+          320,
+          108.6,
+          15.6
+        ],
+        "sys_hip": [
+          320,
+          106.2,
+          14.2
+        ]
+      }
+    },
+    "fast_stk": {
+      "tag": "FAST_5P_LOW_STOCK",
+      "w_tps": 189.66,
+      "acc": 31.0,
+      "len": 5.666,
+      "ms_r": 29.87,
+      "tok": 1898,
+      "per_prompt": {
+        "py_bfs": [
+          432,
+          186.2,
+          30.6
+        ],
+        "c_crc32": [
+          471,
+          159.4,
+          24.7
+        ],
+        "rust_stk": [
+          490,
+          216.4,
+          36.2
+        ],
+        "math_rc": [
+          378,
+          191.3,
+          31.4
+        ],
+        "json_tools": [
+          127,
+          245.2,
+          45.8
+        ]
+      }
+    }
+  }
+}

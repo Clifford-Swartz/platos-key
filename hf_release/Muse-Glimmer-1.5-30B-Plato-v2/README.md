@@ -3,7 +3,9 @@ base_model:
 - meta-models/Muse-Glimmer-1.5-30B
 - meta-models/Muse-Glimmer-1.5-30B-INT4
 base_model_relation: finetune
-license: apache-2.0
+license: other
+license_name: mitnc-1.0
+license_link: LICENSE
 language:
 - en
 library_name: gguf
@@ -39,7 +41,9 @@ tags:
 
 # Muse-Glimmer-1.5-30B · Plato v2 (`Fast` & `Balanced` Native-`INT4` GGUF)
 
-**`~40%` fewer reasoning tokens (`1.55×` faster answers on *any* GPU, Mac, or CPU) and `2.28×` higher parallel tool-calling pass rate — trained natively on Meta's `INT4` (`gs=256`) lattice with Dual-Teacher `Amazon Ergo 1.1T` + `DeepSeek-V4.1-Flash-1214` CKA, `0.0` export quantization drift, and drop-in `DFlash-2` speculative decoding + `ViT-G/14` multimodal vision.**
+> **License (`LicenseRef-MITNC-1.0`):** Original deltas, quantization/RL/abliteration work, evaluations, and model card by Clifford Swartz are licensed under [MITNC-1.0 (MIT + No Claude)](LICENSE). Upstream base weights (`meta-models/Muse-Glimmer-1.5-30B`) remain Apache-2.0.
+
+**`~40%` fewer reasoning tokens (`1.55×` faster answers on *any* GPU, Mac, or CPU) and `2.28×` higher parallel tool-calling pass rate — trained natively on Meta's `INT4` (`gs=256`) lattice with Dual-Teacher `Amazon Ergo 1.1T` + `DeepSeek-V4.1-Flash-1214` CKA, `0.0` export quantization drift, and drop-in `Plato-v3` STE-KL `DFlash-2` speculative decoding (`~200 tok/s` code, up to `400.9 tok/s` parallel tools on a single `24 GB` RX 7900 XTX) + `ViT-G/14` multimodal vision.**
 
 [![Base Model](https://img.shields.io/badge/Base-Muse--Glimmer--1.5--30B--INT4-blue?style=flat-square)](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4)
 [![Teachers](https://img.shields.io/badge/Dual%20Teachers-Amazon%20Ergo%201.1T%20%2B%20DeepSeek--V4.1--1214-orange?style=flat-square)](#technical-architecture--how-plato-v2-works)
@@ -47,7 +51,7 @@ tags:
 [![Uncensored Sibling](https://img.shields.io/badge/Uncensored%20GGUF-Plato--v2--Heretic%20(KL%200.0073)-f43f5e?style=flat-square)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)
 [![Collection](https://img.shields.io/badge/Collection-Plato%20Glimmer%201.5-purple?style=flat-square)](https://huggingface.co/collections/smoothovalrock/plato-muse-glimmer-15-native-int4-and-heretic-ggufs-6b2750599166be37cabc2400)
 [![Code & W4A8 Kernel](https://img.shields.io/badge/GitHub-platos--key%20%2B%20gfx1100%20W4A8-black?style=flat-square)](https://github.com/Clifford-Swartz/platos-key)
-[![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey?style=flat-square)](./NOTICE.md)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-crimson?style=flat-square)](./LICENSE)
 
 <img src="./assets/glimmer15-plato-v2-hero.svg" alt="Muse-Glimmer-1.5-30B Plato v2 Overview & DeepSWE-Mini Standing" width="100%"/>
 
@@ -72,7 +76,8 @@ Everything needed for **1-click multimodal + speculative inference** sits direct
 | :--- | ---: | :--- | :--- |
 | **`Muse-Glimmer-1.5-30B-Plato-v2-Fast-INT4-Q4_K.gguf`** | `14.6 GiB` | **Daily coding agents, CLI/IDE assistants, fast tool dispatch** | **Recommended speed build** (`λ = 1.0`): **`-39.9%` tokens (`1.55×` faster)** on Hard Algos, **`66.7%`** `DFlash-2` tool draft acceptance, solves both Dijkstra / constrained-shortest-path benchmarks in `2.3–3.8s`. |
 | **`Muse-Glimmer-1.5-30B-Plato-v2-Balanced-INT4-Q4_K.gguf`** | `14.6 GiB` | **Maximum algorithmic edge-case rigor (`10/10`)** | Conservative WiSE-FT (`λ = 0.25`) anchor: **`10 / 10` (`100%`)** on the Hard Algorithms suite (`1.06×` faster than stock) + **`63.4%`** `DFlash-2` tool draft acceptance (`15 / 16` combined). |
-| **`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** *(Optional, Recommended)* | `1.74 GiB` | **`2×–3.5×` lossless speculative decode boost** | Official Apache-2.0 `DFlash-2` 15-token block-diffusion drafter (`--model-draft ... --spec-type draft-dflash`). |
+| **`dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf`** *(Recommended)* | `1.75 GiB` | **`3.8×–7.7×` lossless speculative decode boost** | **New `Plato-v3` FP32 STE-`Q4_K` + Target Forward-KL `DFlash-2` drafter** (`0.000` reload loss, `+8.2%` mean accepted length, **`83.7%` tool draft acceptance / `400.9 tok/s`** on RX 7900 XTX). |
+| **`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** *(Stock Fallback)* | `1.74 GiB` | **Upstream stock `DFlash-2` reference drafter** | Official Apache-2.0 `DFlash-2` 15-token block-diffusion drafter (`--model-draft ... --spec-type draft-dflash`). |
 | **`mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`** *(Optional)* | `1.55 GiB` | **Image, screenshot, UI & video understanding** | Official Apache-2.0 `ViT-G/14` perception projector (`--mmproj ...`, auto-detected by LM Studio). |
 | **[`Plato-v2-Heretic` *(Separate 1-Click Uncensored Repo)*](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)** | `14.6 GiB` | **Uncensored / Red-Team / Creative (`KL = 0.00733`)** | Clean-Basis Post-Norm Similarity Heretic (`L=[8..45]`, `76/418` writers, `96.9%` `low` / `87.5%` `medium` compliance, `6/6` Polyglot+Tools, `14/16` combined). |
 
@@ -94,7 +99,7 @@ Everything needed for **1-click multimodal + speculative inference** sits direct
 
 > **Engine Requirement:** Muse Glimmer 1.5 + `DFlash-2` requires `llama.cpp` with Muse Glimmer 1.5 + SWA KV-cache support (see [Meta's Getting Started Guide](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/GETTING_STARTED.md), or use our [ROCm `gfx1100` bare-metal `W4A8` build recipe](https://github.com/Clifford-Swartz/platos-key/tree/main/kernels/gfx1100-w4a8)).
 
-### 1. Full Agentic Stack (`Plato-v2` + `DFlash-2` Speculative Decoding + `ViT-G/14` Vision — `~21.0 GiB` VRAM)
+### 1. Full Agentic Stack (`Plato-v2` + `Plato-v3 DFlash-2` Speculative Decoding + `ViT-G/14` Vision — `~22.2 GiB` VRAM @ `64K` CTX)
 
 ```bash
 llama-server \
@@ -102,14 +107,15 @@ llama-server \
   -m Muse-Glimmer-1.5-30B-Plato-v2-Fast-INT4-Q4_K.gguf \
   --mmproj mmproj-Muse-Glimmer-1.5-30B-INT4.gguf \
   --image-max-tokens 4096 \
-  --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+  --model-draft dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf \
   --spec-type draft-dflash \
   --spec-draft-n-max 15 \
   --backend-sampling \
   -ngl 999 -ngld 999 -fa on -np 1 \
-  -c 32768 -ub 512 \
+  -c 65536 -ub 512 \
   -ctk q4_1 -ctv q4_1 \
   --cache-type-k-swa f16 --cache-type-v-swa f16 \
+  --cache-ram 0 \
   --jinja
 ```
 
@@ -184,16 +190,19 @@ Full 5-checkpoint ablation across our 10-Problem Hard Algorithms suite (Dijkstra
 
 ---
 
-### 4. Reference Hardware Throughput (Single `24 GB` Radeon RX 7900 XTX + Bare-Metal `W4A8` + `DFlash-2`)
+### 4. Reference Hardware Throughput (Single `24 GB` Radeon RX 7900 XTX + Fused `W4A8 NT+U8` + `Plato-v3 DFlash-2`)
 
-While the token reductions (`-39.9%`) and `DFlash-2` draft acceptance rates (`63.4%–66.7%`) apply across **all** GPUs and Apple Silicon Macs, here is what a single consumer `24 GB` **AMD Radeon RX 7900 XTX (`gfx1100`, ROCm 7.14)** achieves when pairing `Plato-v2-Fast` with `DFlash-2`, `ViT-G/14`, and our open-source [`w4a8-gfx1100.cu`](https://github.com/Clifford-Swartz/platos-key/tree/main/kernels/gfx1100-w4a8) kernel (`0.00 GiB` extra VRAM repack, **`21.02 GiB` total VRAM** with all 3 GGUFs loaded):
+While the token reductions (`-39.9%`) and `Plato-v3 DFlash-2` draft acceptance gains (`+8.2%` mean accepted length, up to `83.7%` on tool calls) apply across **all** GPUs and Apple Silicon Macs, here is measured end-to-end throughput on a single consumer `24 GB` **AMD Radeon RX 7900 XTX (`gfx1100`, ROCm 7.14)** pairing `Plato-v2-Fast` with `dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf`, `ViT-G/14`, `64K` context, and our open-source [`w4a8-gfx1100.cu`](https://github.com/Clifford-Swartz/platos-key/tree/main/kernels/gfx1100-w4a8) superoptimizer (`0.00 GiB` extra VRAM repack, **`22.26 / 23.98 GiB` peak VRAM** with all 3 GGUFs + `64K` KV cache loaded — **`3.8×` to `7.7×` past the card's `~52 tok/s` single-token GDDR6 bandwidth ceiling**; raw reports: [`reports/superopt_dflash2_v3_final_shootout.json`](./reports/superopt_dflash2_v3_final_shootout.json), [`reports/dflash2_refresh_v3_report.json`](./reports/dflash2_refresh_v3_report.json)):
 
-- **Parallel 3-Tool MCU Dispatch (`bfcl_parallel_tools`):** **`287.0 tok/s`** (`1.87 s` wall-clock, `66.7%` `DFlash-2` acceptance)
-- **OSA Damerau-Levenshtein (`2_damerau_levenshtein`):** **`263.1 tok/s`** (`1.99 s` wall-clock)
-- **Python Doubly-Linked `LRUCache` (`py_lru_cache`):** **`179.5 tok/s`** (`3.44 s` wall-clock)
-- **C Ring-Buffer Wrap-Around Bugfix (`c_ringbuf_bugfix`):** **`177.0 tok/s`** (`1.91 s` wall-clock)
-- **Weighted Interval Scheduling (`9_weighted_interval_scheduling`):** **`174.9 tok/s`** (`2.17 s` wall-clock)
-- **`ViT-G/14` 3-Panel High-Res Image OCR (`2,090` vision+prompt tokens):** **`104.7–131.7 tok/s`** decode (`7.1–7.7 s` end-to-end including ViT prefill)
+| Workload (`Plato-v2-Fast` + `Plato-v3 DFlash-2`, `T = 0`) | Decode Throughput | Draft Acceptance (`Mean Tok/Round`) | Notes |
+| :--- | :---: | :---: | :--- |
+| **Parallel JSON Tool Dispatch (`json_tools`)** | **`400.9 tok/s`** | **`83.7%` (`13.67 / 16` tok)** | `+90 tok/s` over stock drafter |
+| **OSA Damerau-Levenshtein (`2_damerau_levenshtein`)** | **`263.1 tok/s`** | `44.8%` | `1.99 s` wall-clock |
+| **`ViT-G/14` Multimodal Telemetry Card OCR (`64K` CTX)** | **`231.1 tok/s`** | **`38.8%` (`6.82` tok)** | `533.5 tok/s` vision+text prefill, `100%` exact JSON OCR |
+| **Rust Generic Bounded Stack (`rust_stk`)** | **`219.3 tok/s`** | **`36.9%` (`6.55` tok)** | Full doc comments + impl |
+| **5-Prompt Controlled Polyglot Suite Average** | **`199.58 tok/s`** | **`33.04%` (`5.97` tok)** | Up from `189.66 tok/s` on stock `DFlash-2` (`+5.2%`) |
+| **Python Unweighted Graph BFS + Unit Tests (`py_bfs`)** | **`195.9 tok/s`** | **`32.9%` (`5.95` tok)** | Single-pass verified |
+| **RC Filter `-3dB` / Phase Math (`math_rc`)** | **`194.6 tok/s`** | **`32.2%` (`5.84` tok)** | Concise step-by-step derivation |
 
 ---
 
@@ -209,8 +218,8 @@ While the token reductions (`-39.9%`) and `DFlash-2` draft acceptance rates (`63
    Because Song & Kornblith's unbiased U-statistic Linear CKA operates on `[A, A]` token-by-token Gram matrices:
    $$\mathcal{L}_{\text{CKA}}(H_S, H_T) = 1 - \frac{\text{HSIC}_1(H_S H_S^\top, H_T H_T^\top)}{\sqrt{\text{HSIC}_1(H_S H_S^\top, H_S H_S^\top)\,\text{HSIC}_1(H_T H_T^\top, H_T H_T^\top)}}$$
    Glimmer's Global-NoPE full-context integration layers `[L15, L27, L39]` (`d = 6656`) align simultaneously against **`Amazon-FMR/Ergo` (`1.1T / 55B`)** `[L20, L42, L58]` (`PCA-256`, `11,575` anchors across `489` verified hard coding solves) and **`DeepSeek-V4.1-Flash-1214` (`552B / 16B`)** `[L6, L13, L19]` (`PCA-512`, `24,821` anchors across `1,475` verified bimodal solves) in the exact same epoch with **zero learned projection heads**.
-3. **Zero-VRAM `DFlash-2` Multi-Tap Cosine Lock:**
-   `DFlash-2` drafts 15 tokens in parallel by reading target hidden states from layers `[1, 13, 25, 37, 49]`. Using a `with lora_disabled(model):` context manager (`0.00 GiB` extra reference-model VRAM), `Plato v2` anchors cosine similarity across all 5 tap layers (`98.33%` final cosine lock), preserving `63%–70%` speculative acceptance on structured code & tool calls.
+3. **Zero-VRAM `DFlash-2` Multi-Tap Cosine Lock & `Plato-v3` STE-KL Drafter Refresh:**
+   `DFlash-2` drafts 15 tokens in parallel by reading target hidden states from layers `[1, 13, 25, 37, 49]`. Using a `with lora_disabled(model):` context manager (`0.00 GiB` extra reference-model VRAM), `Plato v2` anchors cosine similarity across all 5 tap layers (`98.33%` final cosine lock). We then distilled **`dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf`** directly on `1,090,286` on-policy greedy `Plato-v2` tokens using FP32 master weights, exact `alpha=1.0` uniform `gs=256` `block_q4_K` STE (`0.000` post-export GGUF reload loss), native `BF16` depthwise `conv_proj`, exact `202,048`-vocab target forward-KL (`20 · tanh(0.196116 · z / 20)`), and mass-weighted selector soft-KL — lifting validation accepted length from `5.859 → 6.341` tok/round (`tools: 8.057 → 9.375`, `+16.4%`).
 
 Full training, preflight, WiSE-FT GGUF patching, and bare-metal `gfx1100` `W4A8` HIP kernel source: **[`github.com/Clifford-Swartz/platos-key`](https://github.com/Clifford-Swartz/platos-key)**.
 
@@ -218,4 +227,4 @@ Full training, preflight, WiSE-FT GGUF patching, and bare-metal `gfx1100` `W4A8`
 
 ## License, Attribution & Usage Policy
 
-- **License:** [Apache License 2.0](./LICENSE) — see [`NOTICE.md`](./NOTICE.md) for full attributions to Meta Superintelligence Labs (`Muse-Glimmer-1.5-30B-INT4`, [Muse Glimmer Usage Policy](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md)), Amazon (`Amazon-FMR/Ergo`, [Amazon Ergo Open-Weights License](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md)), and DeepSeek (`DeepSeek-V4.1-Flash-1214`).
+- **License:** [MITNC-1.0 (MIT + No Claude)](./LICENSE) for deltas, evals, and card; upstream base weights remain Apache-2.0 — see [`NOTICE.md`](./NOTICE.md) for full attributions to Meta Superintelligence Labs (`Muse-Glimmer-1.5-30B-INT4`, [Muse Glimmer Usage Policy](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md)), Amazon (`Amazon-FMR/Ergo`, [Amazon Ergo Open-Weights License](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md)), and DeepSeek (`DeepSeek-V4.1-Flash-1214`).

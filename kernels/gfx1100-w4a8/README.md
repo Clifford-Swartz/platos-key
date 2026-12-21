@@ -1,6 +1,6 @@
-# Bare-Metal RDNA3 (`gfx1100`) In-Place `W4A8` (`gs=256`) + Fused SwiGLU Engine for `llama.cpp`
+# Bare-Metal RDNA3 (`gfx1100`) In-Place `W4A8 NT+U8` (`gs=256`) + Fused `DFlash-2` Engine for `llama.cpp`
 
-Custom HIP / RDNA3 Wave32 inference backend (`w4a8-gfx1100.cu`, `w4a8-gfx1100.cuh`, `1,064` LOC) engineered specifically for uniform `gs=256` `block_q4_K` models such as **`Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** and **`Muse-Glimmer-1.5-30B-Plato-v2-GGUF`** on AMD Radeon RX 7900 XTX / 7900 XT / Radeon PRO W7900 (`gfx1100`).
+Custom HIP / RDNA3 Wave32 inference backend (`w4a8-gfx1100.cu`, `w4a8-gfx1100.cuh`, `1,403` LOC + `497`-line `llama-cpp-glimmer15-hooks.patch`) engineered specifically for uniform `gs=256` `block_q4_K` models such as **`Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`**, **`Muse-Glimmer-1.5-30B-Plato-v2-GGUF`**, and **`dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf`** on AMD Radeon RX 7900 XTX / 7900 XT / Radeon PRO W7900 (`gfx1100`).
 
 ---
 
@@ -12,13 +12,20 @@ Custom HIP / RDNA3 Wave32 inference backend (`w4a8-gfx1100.cu`, `w4a8-gfx1100.cu
      - **`-5.56%` GDDR6 DRAM bandwidth traffic** on every single forward pass by skipping the unused `128`-byte tail of every `2,304`-byte tile.
    - Any non-uniform `Q4_K` tensor (or `token_embd.weight` accessed via `GET_ROWS`) is automatically flagged `-1` and left untouched for upstream `ggml-cuda`.
 
-2. **All-Regime Wave32 RDNA3 Execution (`B = 1`, `DFlash-2` `B = 2..16`, and Prompt/ViT Prefill `B > 16`):**
+2. **Direct-Register `NT+U8` Wave32 RDNA3 Execution (`B = 1`, `DFlash-2` `B = 2..16`, and Prompt/ViT Prefill `B > 16`):**
    - **`ne11 == 1` (Autoregressive Single-Token Decode):** Wave32 half-wave split `v_dot4_i32_iu8` GEMV with fused dynamic `INT8` (`gs=256`) activation quantization + precomputed `sum(q_y)` offset folding.
-   - **`2 <= ne11 <= 16` (`DFlash-2` Block-Diffusion Draft & Target Verification):** 16 chained `v_wmma_i32_16x16x16_iu8_w32` hardware matrix instructions per `256-K` unit accumulating directly into a single `int32x8_t` register bank (`0` `v_perm_b32`, `0` VGPR spills, full occupancy).
+   - **`2 <= ne11 <= 16` (`DFlash-2` Block-Diffusion Draft & Target Verification):** Direct-register **No-Transpose Unsigned-4 (`NT+U8`, `+64` nibble bias)** `v_wmma_i32_16x16x16_iu8_w32` hardware matrix pipeline — eliminates LDS activation transposes completely while chaining 16 WMMA ops per `256-K` unit into a single `int32x8_t` register bank (`0` `v_perm_b32`, `0` VGPR spills).
    - **`ne11 > 16` (Long-Context Prompt & `ViT-G/14` Multimodal Prefill):** Multi-column-group Wave32 `INT8` WMMA GEMM.
 
-3. **Fused Gate+Up SwiGLU (`ggml_cuda_w4a8_gfx1100_fusion_matches`):**
-   - Fuses `ffn_gate` (`[19968, 6656]`), `ffn_up` (`[19968, 6656]`), and `SiLU(gate) * up` into a single kernel launch reading the quantized `INT8` input activation tile once from LDS/L1 instead of twice.
+3. **Fused Gate+Up SwiGLU + `2 MiB` Stream-0 `src1` Activation-Quantize Cache:**
+   - Fuses `ffn_gate` (`[19968, 6656]`), `ffn_up` (`[19968, 6656]`), and `SiLU(gate) * up` into a single kernel launch.
+   - Caches quantized `INT8` `src1` activation buffers across shared-input `Q / K / V / Gate` projections with automatic write-range overlap invalidation — **eliminating `171` `k_quantize_y_w4a8_unit256` kernel launches per speculative verification round** (`429 → 258`/round).
+
+4. **Fused 20-Node `DFlash-2` Depthwise `k=2` Conv (`k_dflash2_conv_k2_f32`):**
+   - Collapses `llama.cpp`'s 20-node `build_dflash2_conv` view/slice/mul/add subgraph (`×20` calls/round = `400` graph nodes) into `20` vectorized `float4` HIP kernel launches (`-1.23 ms/round`).
+
+5. **2-Stage 64-CU `202,048`-Vocab `argmax`, GPU Token-Sampling Fast-Path & Monolithic HIP Graph:**
+   - Replaces single-block `202K`-vocab `argmax` with a 2-stage 64-CU parallel reduction, bypasses CPU `202K` candidate array copies during greedy `--backend-sampling`, and captures the entire speculative verify step in a monolithic HIP graph (`GGML_CUDA_GRAPH_CHUNK_SIZE=0`), cutting verification round latency on RX 7900 XTX from **`~36.4 ms/round → ~27.7–28.5 ms/round`** (**`135.9 → 183.2–200+ tok/s` code, up to `400.9 tok/s` parallel tool calls**).
 
 ---
 
@@ -51,7 +58,7 @@ cmake --build build-rocm --config Release -j 16
 
 ---
 
-## Full Multimodal + `DFlash-2` Speculative `llama-server` Launch (`21.0 GiB` VRAM)
+## Full Multimodal + `Plato-v3 DFlash-2` Speculative `llama-server` Launch (`22.26 GiB` VRAM @ `64K` CTX)
 
 ```bash
 HIP_VISIBLE_DEVICES=0 ROCR_VISIBLE_DEVICES=0 \
@@ -60,13 +67,14 @@ HIP_VISIBLE_DEVICES=0 ROCR_VISIBLE_DEVICES=0 \
   -m Muse-Glimmer-1.5-30B-Plato-v2-Fast-INT4-Q4_K.gguf \
   --mmproj mmproj-Muse-Glimmer-1.5-30B-INT4.gguf \
   --image-max-tokens 4096 \
-  --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+  --model-draft dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf \
   --spec-type draft-dflash \
   --spec-draft-n-max 15 \
   --backend-sampling \
-  -ngl 999 -ngld 999 -fa on -np 1 -c 32768 -ub 512 \
+  -ngl 999 -ngld 999 -fa on -np 1 -c 65536 -ub 512 \
   -ctk q4_1 -ctv q4_1 \
   --cache-type-k-swa f16 --cache-type-v-swa f16 \
+  --cache-ram 0 \
   --jinja
 ```
 

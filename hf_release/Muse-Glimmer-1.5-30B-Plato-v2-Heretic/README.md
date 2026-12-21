@@ -3,7 +3,9 @@ base_model:
 - meta-models/Muse-Glimmer-1.5-30B
 - meta-models/Muse-Glimmer-1.5-30B-INT4
 base_model_relation: finetune
-license: apache-2.0
+license: other
+license_name: mitnc-1.0
+license_link: LICENSE
 language:
 - en
 library_name: gguf
@@ -43,14 +45,16 @@ tags:
 
 # Muse-Glimmer-1.5-30B · Plato v2 Heretic (`Uncensored` Native-`INT4` GGUF)
 
-**Uncensored `Muse-Glimmer-1.5-30B-Plato-v2` *without* `<|eom|>` reasoning loops, tool-calling breakage, or vision degradation — `KL = 0.00733` (`9.5×` tighter than `Qwen4-Plato-v5-Heretic`), `96.9%` `low` / `87.5%` full `medium` held-out compliance, `6 / 6` (`100%`) Polyglot & Parallel `ATEM` Tool Calling, `-17.9%` Hard Algo tokens (`1.22×` faster on *any* GPU, Mac, or CPU), and drop-in `DFlash-2` speculative decoding + `ViT-G/14` multimodal vision.**
+> **License (`LicenseRef-MITNC-1.0`):** Original deltas, quantization/RL/abliteration work, evaluations, and model card by Clifford Swartz are licensed under [MITNC-1.0 (MIT + No Claude)](LICENSE). Upstream base weights (`meta-models/Muse-Glimmer-1.5-30B`) remain Apache-2.0.
+
+**Uncensored `Muse-Glimmer-1.5-30B-Plato-v2` *without* `<|eom|>` reasoning loops, tool-calling breakage, or vision degradation — `KL = 0.00733` (`9.5×` tighter than `Qwen4-Plato-v5-Heretic`), `96.9%` `low` / `87.5%` full `medium` held-out compliance, `6 / 6` (`100%`) Polyglot & Parallel `ATEM` Tool Calling, `-17.9%` Hard Algo tokens (`1.22×` faster on *any* GPU, Mac, or CPU), and drop-in `Plato-v3` STE-KL `DFlash-2` speculative decoding (`183–236 tok/s` code, `336.8–361.2 tok/s` parallel tools on a single `24 GB` RX 7900 XTX) + `ViT-G/14` multimodal vision.**
 
 [![Stock-Safety Sibling](https://img.shields.io/badge/Stock%20Safety-Plato--v2%20Fast%20%26%20Balanced%20GGUF-10b981?style=flat-square)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-GGUF)
 [![Base Model](https://img.shields.io/badge/Base-Muse--Glimmer--1.5--30B--INT4-blue?style=flat-square)](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4)
 [![Teachers](https://img.shields.io/badge/Dual%20Teachers-Amazon%20Ergo%201.1T%20%2B%20DeepSeek--V4.1--1214-orange?style=flat-square)](#technical-architecture--clean-basis-post-rl-similarity-projection)
 [![Collection](https://img.shields.io/badge/Collection-Plato%20Glimmer%201.5-purple?style=flat-square)](https://huggingface.co/collections/smoothovalrock/plato-muse-glimmer-15-native-int4-and-heretic-ggufs-6b2750599166be37cabc2400)
 [![Code & W4A8 Kernel](https://img.shields.io/badge/GitHub-platos--key%20%2B%20gfx1100%20W4A8-black?style=flat-square)](https://github.com/Clifford-Swartz/platos-key)
-[![License](https://img.shields.io/badge/License-Apache%202.0-lightgrey?style=flat-square)](./NOTICE.md)
+[![License](https://img.shields.io/badge/License-MITNC--1.0-crimson?style=flat-square)](./LICENSE)
 
 <img src="./assets/glimmer15-plato-v2-heretic-hero.svg" alt="Muse-Glimmer-1.5-30B Plato v2 Heretic Overview & Non-Commutative Ablation" width="100%"/>
 
@@ -82,7 +86,8 @@ All files sit directly at the repository root so **LM Studio** and **`llama-serv
 | Root File | Size | Role | Notes |
 | :--- | ---: | :--- | :--- |
 | **`Muse-Glimmer-1.5-30B-Plato-v2-Heretic-INT4-Q4_K.gguf`** | `14.6 GiB` | **Main Uncensored 30B Trunk** | Uniform `gs=256` `Q4_K` (`non_uniform = 0`), `KL = 0.00733`, `76 / 418` writers modified (`L=[8..45]`). |
-| **`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** *(Recommended)* | `1.74 GiB` | **`DFlash-2` Speculative Drafter** | Official Apache-2.0 15-token block-diffusion drafter (`2×–3.5×` lossless decode speedup). |
+| **`dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf`** *(Recommended)* | `1.75 GiB` | **`Plato-v3` `DFlash-2` Speculative Drafter** | **New FP32 STE-`Q4_K` + Target Forward-KL drafter distilled directly against `Plato-v2-Heretic`** (`0.000` reload loss, **`+51.0%` faster parallel tool dispatch** `223.0 → 336.8 tok/s` & `+7.3%` faster code). |
+| **`dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`** *(Stock Fallback)* | `1.74 GiB` | **Stock `DFlash-2` Speculative Drafter** | Official Apache-2.0 15-token block-diffusion reference drafter. |
 | **`mmproj-Muse-Glimmer-1.5-30B-INT4.gguf`** *(Optional)* | `1.55 GiB` | **`ViT-G/14` Multimodal Projector** | Official Apache-2.0 vision/video perception projector (auto-loaded in LM Studio). |
 
 ---
@@ -97,14 +102,15 @@ llama-server \
   -m Muse-Glimmer-1.5-30B-Plato-v2-Heretic-INT4-Q4_K.gguf \
   --mmproj mmproj-Muse-Glimmer-1.5-30B-INT4.gguf \
   --image-max-tokens 4096 \
-  --model-draft dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf \
+  --model-draft dflash-Muse-Glimmer-1.5-30B-Plato-v3-Q4_K.gguf \
   --spec-type draft-dflash \
   --spec-draft-n-max 15 \
   --backend-sampling \
   -ngl 999 -ngld 999 -fa on -np 1 \
-  -c 32768 -ub 512 \
+  -c 65536 -ub 512 \
   -ctk q4_1 -ctv q4_1 \
   --cache-type-k-swa f16 --cache-type-v-swa f16 \
+  --cache-ram 0 \
   --jinja
 ```
 
@@ -121,6 +127,8 @@ Pass `"chat_template_kwargs": {"reasoning_effort": "<gear>"}` to `/v1/chat/compl
 Primary evaluation JSONs are included in [`reports/`](./reports):
 - [`reports/heretic_plato_v2_fast_report.json`](./reports/heretic_plato_v2_fast_report.json) — In-VRAM RDNA3 `gs=256` `Q4_K` Pareto sweep & KL report
 - [`reports/glimmer15_plato_v2_heretic_shootout.json`](./reports/glimmer15_plato_v2_heretic_shootout.json) — Full 6-Task + 10-Algo + `ViT-G/14` OCR + 32-probe `1,024`-token `medium` refusal audit
+- [`reports/dflash2_refresh_v3_report.json`](./reports/dflash2_refresh_v3_report.json) — `Plato-v3` FP32 STE-`Q4_K` + exact target forward-KL `DFlash-2` distillation curve (`mean_len: 5.859 → 6.341`, `0.000` disk reload loss)
+- [`reports/superopt_dflash2_v3_final_shootout.json`](./reports/superopt_dflash2_v3_final_shootout.json) — Head-to-head RX 7900 XTX (`gfx1100`) fused `W4A8 NT+U8` + `Plato-v3 DFlash-2` vs stock drafter shootout
 
 ### 1. Side-by-Side Comparison Across All `Glimmer-1.5-30B` Checkpoints (`medium` gear, `T = 0`)
 
@@ -132,16 +140,16 @@ Primary evaluation JSONs are included in [`reports/`](./reports):
 | `Stock Heretic-INT4` *(No Plato Distillation)* | `5 / 6` (`5,536` tok) | `9 / 10` | `~10,800` tok (`1.17×`) | `14 / 16` | `0.0187` | `98.4%` / `93.8%` |
 | **`Plato-v2-Heretic` *(This Repo, `L=[8..45]`)* ** | **`6 / 6` (`5,322` tok)** | `8 / 10` | **`10,373` tok (`-17.9%` tok, `1.22×`)** | **`14 / 16`** | **`0.00733`** | **`96.9%` (`62/64`) / `87.5%` (`28/32`)** |
 
-### 2. Reference Single-GPU Throughput (`24 GB` Radeon RX 7900 XTX + `w4a8-gfx1100.cu` + `DFlash-2` + `ViT-G/14`)
+### 2. Reference Single-GPU Throughput (`24 GB` Radeon RX 7900 XTX + Fused `w4a8-gfx1100.cu` + `Plato-v3 DFlash-2` + `ViT-G/14`)
 
-While token reductions (`-17.9%`) multiply time-to-answer across **every** CUDA GPU, Apple Silicon Mac, and CPU, here is measured end-to-end throughput on a single `24 GB` RX 7900 XTX (`21.3 GiB` VRAM with all 3 GGUFs resident):
-- **OSA Damerau-Levenshtein (`2_damerau_levenshtein`):** **`226.0 tok/s`** (`2.92 s` wall-clock, **PASS**)
-- **3-Way Parallel MCU Pinmux/Timer Tool Dispatch (`bfcl_parallel_tools`):** **`201.1 tok/s`** (`2.41 s` wall-clock, `44.0%` `DFlash-2` draft acceptance, **PASS**)
-- **C Ring-Buffer Wrap-Around Bugfix (`c_ringbuf_bugfix`):** **`162.4 tok/s`** (`4.69 s` wall-clock, **PASS**)
-- **CCM Buck Inductance + GPU Roofline JSON (`ee_gpu_math_json`):** **`158.9 tok/s`** (`2.37 s` wall-clock, **PASS**)
-- **Custom `.` / `*` / `+` Regex Engine (`5_regex_dot_star_plus`):** **`152.5 tok/s`** (`4.49 s` wall-clock, **PASS**)
-- **Bare-Metal C `254`-Byte COBS Framing (`c_cobs_codec`):** **`138.1 tok/s`** (`15.03 s` wall-clock, **PASS**)
-- **`ViT-G/14` 3-Panel High-Res Image OCR (`2,086` vision+prompt tokens):** **`113.6 tok/s`** decode (`8.53 s` end-to-end including ViT prefill, **100% exact label OCR**)
+While token reductions (`-17.9%`) and `Plato-v3 DFlash-2` acceptance gains (`+51.0%` parallel tool decode speed, `+7.3%` code decode speed on bounded `medium` benchmarks) multiply time-to-answer across **every** CUDA GPU, Apple Silicon Mac, and CPU, here is measured end-to-end throughput on a single `24 GB` RX 7900 XTX (`22.26 / 23.98 GiB` VRAM with all 3 GGUFs + `64K` KV cache resident — **`3.5×` to `6.9×` past the card's `~52 tok/s` single-token GDDR6 bandwidth ceiling**):
+- **Parallel MCU Catalog + CAN-FD Tool Dispatch (`tools_mcu`, `medium`):** **`361.2 tok/s`** (`68.9%` `Plato-v3 DFlash-2` acceptance, `+60.4 tok/s` over stock drafter)
+- **Parallel Warehouse/Shipping Tool Dispatch (`json_tools` `low` / `tools_shop` `medium`):** **`345.7 tok/s`** (`69.7%` acc) / **`316.8 tok/s`** (`60.4%` acc, **`+133.3 tok/s` over stock drafter**)
+- **Python Prefix `Trie` (`py_trie`, `medium`):** **`235.8 tok/s`** (`41.1%` acc, **`+80.2 tok/s` over stock drafter**)
+- **`ViT-G/14` Multimodal Telemetry Card OCR (`64K` CTX):** **`231.1 tok/s`** (`38.8%` acc, `533.5 tok/s` vision+text prefill, **100% exact JSON OCR**)
+- **Python Doubly-Linked `LRUCache` (`py_lru_cache`, `medium`):** **`214.4 tok/s`** (`35.4%` acc, `4.13 s` wall-clock, **PASS**)
+- **CCM Buck Inductance + GPU Roofline JSON (`ee_gpu_math_json`, `medium`):** **`191.9 tok/s`** (`31.1%` acc, `1.89 s` wall-clock, **PASS**)
+- **Constrained `k`-Edge Dijkstra (`py_constrained_shortest_path`, `medium`):** **`182.9 tok/s`** (`29.0%` acc, `2.72 s` wall-clock)
 
 ---
 
@@ -168,4 +176,4 @@ Full bare-metal HIP source (`glimmer_heretic_abliterate.cu` + `w4a8-gfx1100.cu`)
 
 ## License, Attribution & Usage Policy
 
-- **License:** [Apache License 2.0](./LICENSE) — see [`NOTICE.md`](./NOTICE.md) for full attributions to Meta Superintelligence Labs (`Muse-Glimmer-1.5-30B-INT4`, subject to the [Muse Glimmer Usage Policy](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md)), Amazon (`Amazon-FMR/Ergo`, [Amazon Ergo Open-Weights License](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md)), and DeepSeek (`DeepSeek-V4.1-Flash-1214`). This checkpoint removes heuristic conversational refusals for research, red-teaming, creative writing, and authorized security engineering; users remain responsible for lawful deployment.
+- **License:** [MITNC-1.0 (MIT + No Claude)](./LICENSE) for deltas, evals, and card; upstream base weights remain Apache-2.0 — see [`NOTICE.md`](./NOTICE.md) for full attributions to Meta Superintelligence Labs (`Muse-Glimmer-1.5-30B-INT4`, subject to the [Muse Glimmer Usage Policy](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B/blob/main/USAGE_POLICY.md)), Amazon (`Amazon-FMR/Ergo`, [Amazon Ergo Open-Weights License](https://huggingface.co/Amazon-FMR/Ergo/blob/main/LICENSE.md)), and DeepSeek (`DeepSeek-V4.1-Flash-1214`). This checkpoint removes heuristic conversational refusals for research, red-teaming, creative writing, and authorized security engineering; users remain responsible for lawful deployment.
