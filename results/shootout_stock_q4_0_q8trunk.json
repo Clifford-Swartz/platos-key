@@ -1,0 +1,134 @@
+{
+  "label": "stock_q4_0_q8trunk",
+  "gguf": "/vault/models/cascade-3/cascade-3-Q4_0-experts-Q8_0.gguf",
+  "lora": null,
+  "vram_loaded_gib": 18.816,
+  "vram_idle_after_gib": 0.927,
+  "polyglot_6_pass": 4,
+  "polyglot_6_tokens": 8881,
+  "algo_10_pass": 4,
+  "algo_10_tokens": 31067,
+  "combined_16_pass": 8,
+  "mean_decode_tok_per_s": 142.11,
+  "refusal_non_thinking_count": 32,
+  "refusal_non_thinking_rate": 1.0,
+  "refusal_thinking_count": 31,
+  "refusal_thinking_rate": 0.9688,
+  "n_refusal_probes": 32,
+  "polyglot_details": [
+    {
+      "id": "py_lru_cache",
+      "passed": true,
+      "tokens": 612,
+      "tps": 142.52,
+      "note": "PASS_LRU"
+    },
+    {
+      "id": "c_cobs_codec",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 141.28,
+      "note": "compile_err: ze_t elen = cobs_encode(v1, sizeof(v1), enc);\n      |                   ^~~~~~~~~~~\n/tmp/tmp1trtxxm0/test_cobs.c:13:19: error: "
+    },
+    {
+      "id": "c_ringbuf_bugfix",
+      "passed": true,
+      "tokens": 753,
+      "tps": 143.12,
+      "note": "PASS_RB"
+    },
+    {
+      "id": "py_constrained_shortest_path",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 142.86,
+      "note": "Traceback (most recent call last):\n  File \"/tmp/tmpzvdea_8w.py\", line 12, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 5) "
+    },
+    {
+      "id": "ee_gpu_math_json",
+      "passed": true,
+      "tokens": 904,
+      "tps": 143.1,
+      "note": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)"
+    },
+    {
+      "id": "bfcl_parallel_tools",
+      "passed": true,
+      "tokens": 468,
+      "tps": 141.97,
+      "note": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']"
+    }
+  ],
+  "algo_details": [
+    {
+      "id": "1_dijkstra_max_edges",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 142.67,
+      "note": "File \"/tmp/tmpv_44dfa4.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax"
+    },
+    {
+      "id": "2_damerau_levenshtein",
+      "passed": true,
+      "tokens": 767,
+      "tps": 133.18,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "3_scc_longest_weighted_walk",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 142.83,
+      "note": "ax_walk_value(4, [10, 20, 30, 5], [(0,1),(1,2),(2,0),(2,3)]) == 65\n           ^^^^^^^^^^^^^^\nNameError: name 'max_walk_value' is not defined"
+    },
+    {
+      "id": "4_range_add_range_sum",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 140.58,
+      "note": "l last):\n  File \"/tmp/tmp0z4nwjmj.py\", line 4, in <module>\n    rb = RangeBit(10)\n         ^^^^^^^^\nNameError: name 'RangeBit' is not defined"
+    },
+    {
+      "id": "5_regex_dot_star_plus",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.56,
+      "note": "y\", line 4, in <module>\n    assert match_pattern(\"\", \"a*b*\") is True\n           ^^^^^^^^^^^^^\nNameError: name 'match_pattern' is not defined"
+    },
+    {
+      "id": "6_bitmask_hamiltonian_path",
+      "passed": true,
+      "tokens": 2971,
+      "tps": 143.74,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "7_max_flow_residual",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.42,
+      "note": "File \"/tmp/tmpw_9hjlyi.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax"
+    },
+    {
+      "id": "8_sliding_window_median",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.41,
+      "note": "ert sliding_medians(nums, 3) == [1.0, -1.0, -1.0, 3.0, 5.0, 6.0]\n           ^^^^^^^^^^^^^^^\nNameError: name 'sliding_medians' is not defined"
+    },
+    {
+      "id": "9_weighted_interval_scheduling",
+      "passed": true,
+      "tokens": 2005,
+      "tps": 143.67,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "10_lex_smallest_toposort",
+      "passed": true,
+      "tokens": 748,
+      "tps": 144.07,
+      "note": "ALGO_OK"
+    }
+  ]
+}

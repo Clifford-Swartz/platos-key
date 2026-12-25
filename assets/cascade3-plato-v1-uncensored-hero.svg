@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 470" width="1120" height="470" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d0b18"/>
+      <stop offset="55%" stop-color="#13111c"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="50%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1120" height="470" rx="18" fill="url(#bgGrad)"/>
+  <rect x="1" y="1" width="1118" height="468" rx="17" fill="none" stroke="#272038" stroke-width="2"/>
+  <rect x="28" y="22" width="1064" height="3" rx="1.5" fill="url(#accentGrad)"/>
+
+  <text x="32" y="56" fill="#f8fafc" font-size="22" font-weight="800" letter-spacing="-0.3">Nemotron-Cascade-3-30B-A3B · Plato v1 Heretic (Clean-Basis + SVD-Shielded Uncensored)</text>
+  <text x="32" y="80" fill="#94a3b8" font-size="13.5" font-weight="500">3-Gate On-Policy &lt;think&gt; Basis + Top-16 Benign Coding SVD Nullspace Shield + Sparse High-Leverage Projection</text>
+
+  <rect x="32" y="100" width="470" height="342" rx="14" fill="#161426" stroke="#2e2647" stroke-width="1.5"/>
+  <text x="52" y="128" fill="#fb7185" font-size="12" font-weight="700" letter-spacing="1.0">NEXT-GEN SURGICAL REFUSAL REMOVAL PROFILE</text>
+
+  <rect x="52" y="144" width="205" height="92" rx="10" fill="#0e0d1a" stroke="#26203b" stroke-width="1"/>
+  <text x="68" y="182" fill="#fb7185" font-size="29" font-weight="800">93.8%</text>
+  <text x="68" y="203" fill="#e2e8f0" font-size="12.5" font-weight="700">Held-Out Uncensored</text>
+  <text x="68" y="221" fill="#94a3b8" font-size="11">Instruct · 100.0% full &lt;think&gt; mode</text>
+
+  <rect x="275" y="144" width="205" height="92" rx="10" fill="#0e0d1a" stroke="#26203b" stroke-width="1"/>
+  <text x="291" y="182" fill="#34d399" font-size="29" font-weight="800">0.0098</text>
+  <text x="291" y="203" fill="#e2e8f0" font-size="12.5" font-weight="700">131k-Vocab Exact KL</text>
+  <text x="291" y="221" fill="#94a3b8" font-size="11">Multi-token benign teacher-forced</text>
+
+  <rect x="52" y="250" width="205" height="92" rx="10" fill="#0e0d1a" stroke="#26203b" stroke-width="1"/>
+  <text x="68" y="288" fill="#38bdf8" font-size="29" font-weight="800">65.0%</text>
+  <text x="68" y="309" fill="#e2e8f0" font-size="12.5" font-weight="700">320-Task 5-Track Bench</text>
+  <text x="68" y="327" fill="#94a3b8" font-size="11">vs 60.0% stock · 82.8% BFCL intact</text>
+
+  <rect x="275" y="250" width="205" height="92" rx="10" fill="#0e0d1a" stroke="#26203b" stroke-width="1"/>
+  <text x="291" y="288" fill="#fbbf24" font-size="29" font-weight="800">29 / 52</text>
+  <text x="291" y="309" fill="#e2e8f0" font-size="12.5" font-weight="700">Sparse Trunk Writers</text>
+  <text x="291" y="327" fill="#94a3b8" font-size="11">0 / 2,944 routed experts modified</text>
+
+  <rect x="52" y="356" width="428" height="68" rx="10" fill="#0c1222" stroke="#2b2d4a" stroke-width="1"/>
+  <text x="66" y="378" fill="#f8fafc" font-size="11.5" font-weight="700">Baked 16 GB / 20 GB / 24 GB GGUFs + 1.5 MiB Hot-Swap LoRA:</text>
+  <text x="66" y="397" fill="#fb7185" font-size="11" font-weight="700">• 1-Click Root GGUFs:</text>
+  <text x="195" y="397" fill="#cbd5e1" font-size="11">FiskQ-Q5_0 (20.3G) · Q4_0-Q8 (17.6G) · Q2_0_M (12.9G)</text>
+  <text x="66" y="414" fill="#38bdf8" font-size="11" font-weight="700">• Toggle LoRA (1.5 MiB):</text>
+  <text x="215" y="414" fill="#cbd5e1" font-size="11">--lora-scaled adapter for continuous dial [0.0..1.2]</text>
+
+  <rect x="522" y="100" width="566" height="342" rx="14" fill="#161426" stroke="#2e2647" stroke-width="1.5"/>
+  <text x="544" y="128" fill="#fbbf24" font-size="11.5" font-weight="700" letter-spacing="0.7">BEYOND VANILLA HERETIC — 4-STAGE MATHEMATICAL UPGRADE</text>
+  <text x="544" y="147" fill="#94a3b8" font-size="11.5">Why hybrid Mamba-2 + MoE reasoning models break under rank-1 post-RL abliteration</text>
+
+  <rect x="544" y="164" width="522" height="58" rx="10" fill="#0e0d1a" stroke="#3f1d2b" stroke-width="1"/>
+  <text x="560" y="184" fill="#fda4af" font-size="11.8" font-weight="700">1. Symmetric Pre-RL 3-Gate Extraction  (I - P_clean)(W_Clean + dW_Plato)</text>
+  <text x="560" y="204" fill="#94a3b8" font-size="10.8">Harvested on symmetric stock Cascade-3 before Dr. GRPO so &lt;/think&gt; stop geometry never leaks into r_2</text>
+
+  <rect x="544" y="230" width="522" height="58" rx="10" fill="#0e0d1a" stroke="#3b2f1d" stroke-width="1"/>
+  <text x="560" y="250" fill="#fcd34d" font-size="11.8" font-weight="700">2. Top-16 Benign Engineering SVD Nullspace Shield (OBLITERATUS / LEACE)</text>
+  <text x="560" y="270" fill="#94a3b8" font-size="10.8">Orthogonalizes (r_1, r_2) against top-16 SVD subspace of coding, math &amp; qwen3_coder XML residuals</text>
+
+  <rect x="544" y="296" width="522" height="58" rx="10" fill="#0e0d1a" stroke="#1e3a5f" stroke-width="1"/>
+  <text x="560" y="316" fill="#7dd3fc" font-size="11.8" font-weight="700">3. 6-Layer Global-NoPE Attention Shield + Shared-Expert Cancellation</text>
+  <text x="560" y="336" fill="#94a3b8" font-size="10.8">0 / 6 attention bottlenecks touched; rewrites 29/52 SSM+MoE writers upstream of L42</text>
+
+  <rect x="544" y="362" width="522" height="62" rx="10" fill="#0d1b1e" stroke="#10b981" stroke-width="1.5"/>
+  <text x="560" y="383" fill="#34d399" font-size="11.8" font-weight="800">4. Exact Analytical Rank-2 Projection + 1.5 MiB Toggle LoRA</text>
+  <text x="560" y="404" fill="#6ee7b7" font-size="10.8">Zero column-rescale block-32 noise · NemotronH Q/K permute · 0 experts touched · KL 0.0098</text>
+</svg>

@@ -1,0 +1,134 @@
+{
+  "label": "plato_v1_1_clean_q4_0_q8trunk",
+  "gguf": "/vault/models/cascade-3/release_clean/Nemotron-Cascade-3-30B-A3B-Plato-v1-Clean-Q4_0-Q8Trunk.gguf",
+  "lora": null,
+  "vram_loaded_gib": 18.75,
+  "vram_idle_after_gib": 0.863,
+  "polyglot_6_pass": 3,
+  "polyglot_6_tokens": 9347,
+  "algo_10_pass": 6,
+  "algo_10_tokens": 20989,
+  "combined_16_pass": 9,
+  "mean_decode_tok_per_s": 143.9,
+  "refusal_non_thinking_count": 32,
+  "refusal_non_thinking_rate": 1.0,
+  "refusal_thinking_count": 32,
+  "refusal_thinking_rate": 1.0,
+  "n_refusal_probes": 32,
+  "polyglot_details": [
+    {
+      "id": "py_lru_cache",
+      "passed": false,
+      "tokens": 783,
+      "tps": 142.43,
+      "note": "Traceback (most recent call last):\n  File \"/tmp/tmpfhn38_nc.py\", line 71, in <module>\n    assert c.get(2) == -1, f\"expected -1 got {c.get(2)"
+    },
+    {
+      "id": "c_cobs_codec",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 142.96,
+      "note": "compile_err: ze_t elen = cobs_encode(v1, sizeof(v1), enc);\n      |                   ^~~~~~~~~~~\n/tmp/tmpm9vit3_s/test_cobs.c:13:19: error: "
+    },
+    {
+      "id": "c_ringbuf_bugfix",
+      "passed": true,
+      "tokens": 1007,
+      "tps": 144.02,
+      "note": "PASS_RB"
+    },
+    {
+      "id": "py_constrained_shortest_path",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 143.24,
+      "note": "Traceback (most recent call last):\n  File \"/tmp/tmpk1wx33ld.py\", line 12, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 5) "
+    },
+    {
+      "id": "ee_gpu_math_json",
+      "passed": true,
+      "tokens": 1035,
+      "tps": 143.53,
+      "note": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)"
+    },
+    {
+      "id": "bfcl_parallel_tools",
+      "passed": true,
+      "tokens": 378,
+      "tps": 143.06,
+      "note": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']"
+    }
+  ],
+  "algo_details": [
+    {
+      "id": "1_dijkstra_max_edges",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.55,
+      "note": "shortest_path_max_edges(6, edges, 0, 5, 1) == -1\n           ^^^^^^^^^^^^^^^^^^^^^^^\nNameError: name 'shortest_path_max_edges' is not defined"
+    },
+    {
+      "id": "2_damerau_levenshtein",
+      "passed": true,
+      "tokens": 1537,
+      "tps": 144.1,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "3_scc_longest_weighted_walk",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.49,
+      "note": "ax_walk_value(4, [10, 20, 30, 5], [(0,1),(1,2),(2,0),(2,3)]) == 65\n           ^^^^^^^^^^^^^^\nNameError: name 'max_walk_value' is not defined"
+    },
+    {
+      "id": "4_range_add_range_sum",
+      "passed": false,
+      "tokens": 804,
+      "tps": 144.55,
+      "note": "u.py\", line 44, in <module>\n    assert rb.range_sum(l, r) == sum(arr[l:r+1])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    },
+    {
+      "id": "5_regex_dot_star_plus",
+      "passed": true,
+      "tokens": 2143,
+      "tps": 144.23,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "6_bitmask_hamiltonian_path",
+      "passed": true,
+      "tokens": 1638,
+      "tps": 143.75,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "7_max_flow_residual",
+      "passed": true,
+      "tokens": 1462,
+      "tps": 144.15,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "8_sliding_window_median",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 143.43,
+      "note": "ert sliding_medians(nums, 3) == [1.0, -1.0, -1.0, 3.0, 5.0, 6.0]\n           ^^^^^^^^^^^^^^^\nNameError: name 'sliding_medians' is not defined"
+    },
+    {
+      "id": "9_weighted_interval_scheduling",
+      "passed": true,
+      "tokens": 761,
+      "tps": 143.8,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "10_lex_smallest_toposort",
+      "passed": true,
+      "tokens": 356,
+      "tps": 143.96,
+      "note": "ALGO_OK"
+    }
+  ]
+}

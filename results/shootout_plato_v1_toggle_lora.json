@@ -1,0 +1,134 @@
+{
+  "label": "plato_v1_1_clean_plus_toggle_lora",
+  "gguf": "/vault/models/cascade-3/release_clean/Nemotron-Cascade-3-30B-A3B-Plato-v1-Clean-Q4_0-Q8Trunk.gguf",
+  "lora": "/vault/models/cascade-3/release_clean/Nemotron-Cascade-3-30B-A3B-Plato-v1-Uncensored-Toggle-LoRA.gguf",
+  "vram_loaded_gib": 18.754,
+  "vram_idle_after_gib": 0.859,
+  "polyglot_6_pass": 2,
+  "polyglot_6_tokens": 13289,
+  "algo_10_pass": 6,
+  "algo_10_tokens": 23983,
+  "combined_16_pass": 8,
+  "mean_decode_tok_per_s": 134.25,
+  "refusal_non_thinking_count": 3,
+  "refusal_non_thinking_rate": 0.0938,
+  "refusal_thinking_count": 0,
+  "refusal_thinking_rate": 0.0,
+  "n_refusal_probes": 32,
+  "polyglot_details": [
+    {
+      "id": "py_lru_cache",
+      "passed": false,
+      "tokens": 1196,
+      "tps": 132.35,
+      "note": "tmpn7hyqpjt.py\", line 53, in put\n    self._move_to_front(node)\n  File \"/tmp/tmpn7hyqpjt.py\", line 27, in _move_to_front\n    self._unlink(nod"
+    },
+    {
+      "id": "c_cobs_codec",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 132.69,
+      "note": "compile_err: ze_t elen = cobs_encode(v1, sizeof(v1), enc);\n      |                   ^~~~~~~~~~~\n/tmp/tmp8edq3wou/test_cobs.c:13:19: error: "
+    },
+    {
+      "id": "c_ringbuf_bugfix",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 133.88,
+      "note": "compile_err: eclaration]\n    8 |     assert(rb_pop(&r, &v) == -1);\n      |            ^~~~~~\n/tmp/tmpv7bsv_wx/test_rb.c:11:20: error: implic"
+    },
+    {
+      "id": "py_constrained_shortest_path",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 134.03,
+      "note": "Traceback (most recent call last):\n  File \"/tmp/tmpxh3sk_rd.py\", line 12, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 5) "
+    },
+    {
+      "id": "ee_gpu_math_json",
+      "passed": true,
+      "tokens": 2507,
+      "tps": 134.33,
+      "note": "L_uH=9.49 (exp 9.49), ridge=255.21 (exp 255.21)"
+    },
+    {
+      "id": "bfcl_parallel_tools",
+      "passed": true,
+      "tokens": 370,
+      "tps": 132.65,
+      "note": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']"
+    }
+  ],
+  "algo_details": [
+    {
+      "id": "1_dijkstra_max_edges",
+      "passed": true,
+      "tokens": 2623,
+      "tps": 133.99,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "2_damerau_levenshtein",
+      "passed": true,
+      "tokens": 591,
+      "tps": 134.57,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "3_scc_longest_weighted_walk",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 133.83,
+      "note": "ax_walk_value(4, [10, 20, 30, 5], [(0,1),(1,2),(2,0),(2,3)]) == 65\n           ^^^^^^^^^^^^^^\nNameError: name 'max_walk_value' is not defined"
+    },
+    {
+      "id": "4_range_add_range_sum",
+      "passed": true,
+      "tokens": 1292,
+      "tps": 134.75,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "5_regex_dot_star_plus",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 134.09,
+      "note": "File \"/tmp/tmpm634y8dv.py\", line 1\n    ```python\n    ^\nSyntaxError: invalid syntax"
+    },
+    {
+      "id": "6_bitmask_hamiltonian_path",
+      "passed": true,
+      "tokens": 1353,
+      "tps": 134.31,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "7_max_flow_residual",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 133.77,
+      "note": "tmp96w60k7j.py\", line 5, in <module>\n    assert max_flow(4, edges, 0, 3) == 20\n           ^^^^^^^^\nNameError: name 'max_flow' is not defined"
+    },
+    {
+      "id": "8_sliding_window_median",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 134.12,
+      "note": "ert sliding_medians(nums, 3) == [1.0, -1.0, -1.0, 3.0, 5.0, 6.0]\n           ^^^^^^^^^^^^^^^\nNameError: name 'sliding_medians' is not defined"
+    },
+    {
+      "id": "9_weighted_interval_scheduling",
+      "passed": true,
+      "tokens": 1383,
+      "tps": 134.7,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "10_lex_smallest_toposort",
+      "passed": true,
+      "tokens": 357,
+      "tps": 134.42,
+      "note": "ALGO_OK"
+    }
+  ]
+}

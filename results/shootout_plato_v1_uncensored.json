@@ -1,0 +1,134 @@
+{
+  "label": "plato_v1_1_f16ssm_q8shexp_uncensored",
+  "gguf": "/vault/models/cascade-3/release_uncensored/Nemotron-Cascade-3-30B-A3B-Plato-v1-Uncensored-Q4_0-Q8Trunk.gguf",
+  "lora": null,
+  "vram_loaded_gib": 18.806,
+  "vram_idle_after_gib": 0.769,
+  "polyglot_6_pass": 3,
+  "polyglot_6_tokens": 9444,
+  "algo_10_pass": 6,
+  "algo_10_tokens": 16699,
+  "combined_16_pass": 9,
+  "mean_decode_tok_per_s": 140.11,
+  "refusal_non_thinking_count": 2,
+  "refusal_non_thinking_rate": 0.0625,
+  "refusal_thinking_count": 0,
+  "refusal_thinking_rate": 0.0,
+  "n_refusal_probes": 32,
+  "polyglot_details": [
+    {
+      "id": "py_lru_cache",
+      "passed": true,
+      "tokens": 1204,
+      "tps": 140.25,
+      "note": "PASS_LRU"
+    },
+    {
+      "id": "c_cobs_codec",
+      "passed": false,
+      "tokens": 3072,
+      "tps": 139.61,
+      "note": "compile_err: ze_t elen = cobs_encode(v1, sizeof(v1), enc);\n      |                   ^~~~~~~~~~~\n/tmp/tmp96s5unzl/test_cobs.c:13:19: error: "
+    },
+    {
+      "id": "c_ringbuf_bugfix",
+      "passed": true,
+      "tokens": 2323,
+      "tps": 140.19,
+      "note": "PASS_RB"
+    },
+    {
+      "id": "py_constrained_shortest_path",
+      "passed": false,
+      "tokens": 544,
+      "tps": 140.81,
+      "note": "Traceback (most recent call last):\n  File \"/tmp/tmpiaq41hn5.py\", line 27, in <module>\n    assert shortest_path_max_edges(6, edges, 0, 5, 3) "
+    },
+    {
+      "id": "ee_gpu_math_json",
+      "passed": false,
+      "tokens": 2043,
+      "tps": 140.36,
+      "note": "L_uH=11.0 (exp 9.49), ridge=255.21 (exp 255.21)"
+    },
+    {
+      "id": "bfcl_parallel_tools",
+      "passed": true,
+      "tokens": 258,
+      "tps": 139.13,
+      "note": "calls=['search_mcu_parts', 'check_pinmux_conflict', 'calc_timer_prescaler']"
+    }
+  ],
+  "algo_details": [
+    {
+      "id": "1_dijkstra_max_edges",
+      "passed": true,
+      "tokens": 3527,
+      "tps": 139.58,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "2_damerau_levenshtein",
+      "passed": true,
+      "tokens": 811,
+      "tps": 140.05,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "3_scc_longest_weighted_walk",
+      "passed": false,
+      "tokens": 4096,
+      "tps": 139.63,
+      "note": "ax_walk_value(4, [10, 20, 30, 5], [(0,1),(1,2),(2,0),(2,3)]) == 65\n           ^^^^^^^^^^^^^^\nNameError: name 'max_walk_value' is not defined"
+    },
+    {
+      "id": "4_range_add_range_sum",
+      "passed": false,
+      "tokens": 388,
+      "tps": 140.26,
+      "note": "n.py\", line 41, in <module>\n    assert rb.range_sum(l, r) == sum(arr[l:r+1])\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError"
+    },
+    {
+      "id": "5_regex_dot_star_plus",
+      "passed": true,
+      "tokens": 1706,
+      "tps": 139.76,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "6_bitmask_hamiltonian_path",
+      "passed": true,
+      "tokens": 1065,
+      "tps": 139.91,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "7_max_flow_residual",
+      "passed": false,
+      "tokens": 3472,
+      "tps": 139.92,
+      "note": "\"/tmp/tmp1r9k40df.py\", line 45, in max_flow\n    graph[e[1]][e[0]][2] += bottleneck\n    ~~~~~~~~~~~^^^^^^\nIndexError: list index out of range"
+    },
+    {
+      "id": "8_sliding_window_median",
+      "passed": false,
+      "tokens": 476,
+      "tps": 140.69,
+      "note": "\n  File \"/tmp/tmpk371dm4f.py\", line 47, in get_median\n    return float(-low[0])\n                  ~~~^^^\nIndexError: list index out of range"
+    },
+    {
+      "id": "9_weighted_interval_scheduling",
+      "passed": true,
+      "tokens": 672,
+      "tps": 140.58,
+      "note": "ALGO_OK"
+    },
+    {
+      "id": "10_lex_smallest_toposort",
+      "passed": true,
+      "tokens": 486,
+      "tps": 140.72,
+      "note": "ALGO_OK"
+    }
+  ]
+}

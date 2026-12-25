@@ -1,5 +1,7 @@
 # Plato's Key — Cross-Family Manifold Distillation, Verifiable `Dr. GRPO` & Zero-Drift Surgical GGUF Patching
 
+[![Cascade-3 Plato v1.1](https://img.shields.io/badge/HuggingFace-Nemotron--Cascade--3--30B--A3B--Plato--v1.1--GGUF-76b900)](https://huggingface.co/smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Coding-GGUF)
+[![Cascade-3 Plato v1.1 Heretic](https://img.shields.io/badge/Uncensored%20GGUF-Cascade--3--Plato--v1.1--Heretic-f43f5e)](https://huggingface.co/smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Heretic-Uncensored-GGUF)
 [![Glimmer-1.5 Plato v2](https://img.shields.io/badge/HuggingFace-Muse--Glimmer--1.5--30B--Plato--v2--GGUF-10b981)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-GGUF)
 [![Glimmer-1.5 Plato v2 Heretic](https://img.shields.io/badge/Uncensored%20GGUF-Glimmer--1.5--Plato--v2--Heretic-f43f5e)](https://huggingface.co/smoothovalrock/Muse-Glimmer-1.5-30B-Plato-v2-Heretic-Uncensored-GGUF)
 [![Plato-v5 on Hugging Face](https://img.shields.io/badge/HuggingFace-Qwen4--35B--A3B--Plato--v5-yellow)](https://huggingface.co/smoothovalrock/Qwen4-35B-A3B-Plato-v5)
@@ -10,11 +12,32 @@
 [![Qwen4 Collection](https://img.shields.io/badge/Collection-Plato%20Qwen4%20%26%20MoE-9333ea)](https://huggingface.co/collections/smoothovalrock/plato-token-efficient-qwen4-and-coding-distills-6b23bd1498a184edcbe58389)
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-crimson.svg)](./LICENSE)
 
-**Plato's Key** is a lean, zero-bloat representation-alignment (`HSIC_1` Linear CKA / Orthogonal Procrustes), verifiable bimodal `Dr. GRPO`, and zero-requantization surgical GGUF patching framework proven across three distinct frontier model architectures:
+**Plato's Key** is a lean, zero-bloat representation-alignment (`HSIC_1` Linear CKA / Orthogonal Procrustes), verifiable bimodal `Dr. GRPO`, and zero-requantization surgical GGUF patching framework proven across four distinct frontier model architectures:
 
-1. **Dense Hybrid SWA/Global-NoPE Native-`INT4` + `DFlash-2` Speculative Decoding (`Muse-Glimmer-1.5-30B — Plato v2`)**
-2. **Sparse `256`-Expert MoE + 4-Stream Hyper-Connections + `20B` PLE (`Qwen4-35B-A3B — Plato v5`)**
-3. **Depth-Looped `128`-Expert MoE (`Inkling-2-Mini — Plato`)**
+1. **Hybrid `23` Mamba-2 + `6` Global-NoPE 2-KV-Head Attention + `23` `128`-Expert `relu2` MoE (`Nemotron-Cascade-3-30B-A3B — Plato v1.1`)**
+2. **Dense Hybrid SWA/Global-NoPE Native-`INT4` + `DFlash-2` Speculative Decoding (`Muse-Glimmer-1.5-30B — Plato v2`)**
+3. **Sparse `256`-Expert MoE + 4-Stream Hyper-Connections + `20B` PLE (`Qwen4-35B-A3B — Plato v5`)**
+4. **Depth-Looped `128`-Expert MoE (`Inkling-2-Mini — Plato`)**
+
+- **Canonical Zero-Nerf Uncensored & GGUF Baking Playbook:** **[`docs/UNCENSORED_HERETIC_PLAYBOOK.md`](./docs/UNCENSORED_HERETIC_PLAYBOOK.md)**
+
+---
+
+## New Release (Dec 2026): `Nemotron-Cascade-3-30B-A3B — Plato v1.1` (`139`-Matrix Trunk Distill + Hybrid `F16-SSM` Clean-Basis Heretic)
+
+<div align="center">
+<img src="./assets/cascade3-plato-v1-hero.svg" alt="Nemotron-Cascade-3-30B-A3B Plato v1.1 Overview" width="100%"/>
+</div>
+
+- **1-Click Clean Coding & Agentic GGUFs (`16 GB` / `20 GB` / `24 GB` + `1.46 MiB` Rank-2 Toggle LoRA):** **[`smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Coding-GGUF`](https://huggingface.co/smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Coding-GGUF)**
+- **1-Click Uncensored Heretic v1.1 GGUFs (`0 / 6` Attention Layers Touched, `9 / 16` Local Coding, `93.8%` / `100.0%` Compliance):** **[`smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Heretic-Uncensored-GGUF`](https://huggingface.co/smoothovalrock/Nemotron-Cascade-3-30B-A3B-Plato-v1-Heretic-Uncensored-GGUF)**
+- **Key `v1.1` Engineering Upgrades ([`docs/UNCENSORED_HERETIC_PLAYBOOK.md`](./docs/UNCENSORED_HERETIC_PLAYBOOK.md)):**
+  - **139-Matrix Trunk + `FP32` Router Surface (`0 / 2,944` Routed Experts Modified):** Dual-teacher `DeepSeek-V4.1-Flash-1214` (`PCA-512`) + `Amazon-FMR/Ergo 1.1T` (`PCA-256`) Unbiased Linear CKA on Global-NoPE `[L12, L26, L42]` + `torch._grouped_mm` Hopper MoE dispatch (`8.0×` speedup) + Bimodal `Dr. GRPO` (`60.00% → 65.62%` on `320` held-out tasks, `56.2% → 82.8%` `BFCL`, `-57.0%` matched-solve tokens; local RX 7900 XTX coding `8 / 16 → 9 / 16` in `-32.4%` tokens).
+  - **Zero-Nerf Hybrid `F16-SSM` + `Q8_0-SHEXP` Clean-Basis Heretic (`v1.1`):** Protects `100%` (`0 / 6`) of Cascade-3's sparse Global-NoPE attention bottlenecks, applies exact closed-form Rank-2 pre-RL 3-gate projection (`0` post-RL `r3` drift, `0` column-rescale noise, `1.00×` Mamba-2 + `1.42×` `shared_experts.down_proj` cancellation upstream of `L42`), and promotes ONLY the `15` modified Mamba-2 `ssm_out` writers to `F16` (`0` recurrent scan jitter while preserving `llama.cpp`'s `Q8_0 × Q8_1` `relu^2` kernel on `ffn_down_shexp`) — lifting baked Uncensored local coding from `5 / 16` (`v1.0`) → **`9 / 16` (`6 / 10` Hard Algos in `-46.2%` tokens vs Stock `8 / 16`)** with **`93.8%` (`30 / 32`) instruct and `100.0%` (`32 / 32`) `<think>` compliance** at `140.1 tok/s`.
+
+<div align="center">
+<img src="./assets/cascade3-plato-v1-uncensored-hero.svg" alt="Nemotron-Cascade-3-30B-A3B Plato v1.1 Uncensored Overview" width="100%"/>
+</div>
 
 ---
 
