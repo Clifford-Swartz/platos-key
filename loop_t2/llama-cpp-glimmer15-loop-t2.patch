@@ -1,0 +1,887 @@
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 48e5752..7522638 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -18,6 +18,7 @@
+ #include <climits>
+ #include <cmath>
+ #include <cstdarg>
++#include <cstdlib>
+ #include <filesystem>
+ #include <fstream>
+ #include <list>
+@@ -41,6 +42,14 @@ static std::initializer_list<enum llama_example> mmproj_examples = {
+     LLAMA_EXAMPLE_TTS,
+ };
+ 
++static void set_glimmer_loop_env(const char * key, const std::string & val) {
++#ifdef _WIN32
++    _putenv_s(key, val.c_str());
++#else
++    setenv(key, val.c_str(), 1);
++#endif
++}
++
+ static std::string read_file(const std::string & fname) {
+     std::ifstream file(fname);
+     if (!file) {
+@@ -3096,6 +3105,34 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.control_vector_layer_end = std::stoi(end);
+         }
+     ));
++    add_opt(common_arg(
++        {"--loop-sidecar"}, "FNAME",
++        "path to Muse Glimmer 1.5 Phase-Gated T=2 + LoopCD recurrence sidecar GGUF\n"
++        "(automatically enables T=2 recurrence on Harmony to=self thought and drops to T=1 + DFlash-2 on <|eom|>)",
++        [](common_params & /*params*/, const std::string & value) {
++            set_glimmer_loop_env("GLIMMER_LOOP_SIDECAR", value);
++            if (!std::getenv("GLIMMER_LOOP_DEPTH")) {
++                set_glimmer_loop_env("GLIMMER_LOOP_DEPTH", "2");
++            }
++            if (!std::getenv("GLIMMER_LOOP_PHASE_GATE")) {
++                set_glimmer_loop_env("GLIMMER_LOOP_PHASE_GATE", "1");
++            }
++        }
++    ).set_env("GLIMMER_LOOP_SIDECAR"));
++    add_opt(common_arg(
++        {"--loop-cd-omega"}, "FLOAT",
++        "override LoopCD-Hidden contrast strength omega (defaults to loop.cd_omega_default stored in sidecar GGUF)",
++        [](common_params & /*params*/, const std::string & value) {
++            set_glimmer_loop_env("GLIMMER_LOOP_CD_OMEGA", value);
++        }
++    ).set_env("GLIMMER_LOOP_CD_OMEGA"));
++    add_opt(common_arg(
++        {"--loop-control-t1"},
++        "ablation control: apply --loop-sidecar LoRA weights in a single T=1 pass (no recurrence, no LoopCD)",
++        [](common_params & /*params*/) {
++            set_glimmer_loop_env("GLIMMER_LOOP_CONTROL_T1", "1");
++        }
++    ));
+     add_opt(common_arg(
+         {"-a", "--alias"}, "STRING",
+         "set model name aliases, comma-separated (to be used by API)",
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index d5899b2..67aabd1 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -594,7 +594,7 @@ struct ggml_backend_meta_split_state llama_meta_device_get_split_state(const str
+     };
+ 
+     auto get_tensor_config = [&]() -> tensor_config {
+-        if (ud->model->arch == LLM_ARCH_HRM_TEXT || ud->model->arch == LLM_ARCH_METIS16) {
++        if (ud->model->arch == LLM_ARCH_HRM_TEXT || ud->model->arch == LLM_ARCH_METIS16 || ud->model->arch == LLM_ARCH_MUSE_GLIMMER) {
+             // aliased cache slots cannot satisfy the meta-split invariants, so replicate all tensors
+             return {GGML_BACKEND_SPLIT_AXIS_MIRRORED, tensor, 0, 0};
+         }
+diff --git a/src/models/models.h b/src/models/models.h
+index b1468af..57bb382 100644
+--- a/src/models/models.h
++++ b/src/models/models.h
+@@ -1247,13 +1247,17 @@ struct llama_model_muse_spark : public llama_model_base {
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+ };
+ 
++struct glimmer_loop_sidecar;
++
+ struct llama_model_muse_glimmer : public llama_model_base {
+     llama_model_muse_glimmer(const struct llama_model_params & params) : llama_model_base(params) {}
+     void load_arch_hparams(llama_model_loader & ml) override;
+     void load_arch_tensors(llama_model_loader & ml) override;
+ 
++    std::shared_ptr<glimmer_loop_sidecar> loop_sc;
++
+     struct graph : public llm_graph_context {
+-        graph(const llm_graph_params & params);
++        graph(const llm_graph_params & params, const std::shared_ptr<glimmer_loop_sidecar> & loop_sc);
+     };
+ 
+     std::unique_ptr<llm_graph_context> build_arch_graph(const llm_graph_params & params) const override;
+diff --git a/src/models/muse-glimmer.cpp b/src/models/muse-glimmer.cpp
+index 88311ad..ee13615 100644
+--- a/src/models/muse-glimmer.cpp
++++ b/src/models/muse-glimmer.cpp
+@@ -1,5 +1,193 @@
+ #include "models.h"
+ 
++#include "../llama-impl.h"
++#include "../llama-kv-cache-iswa.h"
++#include "../llama-mmap.h"
++
++#include <algorithm>
++#include <cmath>
++#include <cstdlib>
++#include <cstring>
++#include <map>
++#include <mutex>
++#include <stdexcept>
++#include <string>
++#include <vector>
++
++// ── Post-Hoc Phase-Gated `T=2 + LoopCD` Recurrent Sidecar for Muse-Glimmer-1.5 ──
++struct glimmer_loop_lora_pair {
++    ggml_tensor * a = nullptr;
++    ggml_tensor * b = nullptr;
++};
++
++struct glimmer_loop_layer_lora {
++    glimmer_loop_lora_pair wq;
++    glimmer_loop_lora_pair wk;
++    glimmer_loop_lora_pair wv;
++    glimmer_loop_lora_pair wgate;
++    glimmer_loop_lora_pair wo;
++    glimmer_loop_lora_pair ffn_gate;
++    glimmer_loop_lora_pair ffn_up;
++    glimmer_loop_lora_pair ffn_down;
++};
++
++struct glimmer_loop_sidecar {
++    bool enabled    = false;
++    bool control_t1 = false; // Arm 2: 1-pass same-adapter control (Core + Coda LoRA ON, no recurrence/LoopCD)
++    bool zero_init  = false; // Gate 0: full T=2 64-slot graph with zeroed gs/gm & lora_B (bitwise Stock test)
++    bool phase_gate = true;  // Gate T=2 + LoopCD strictly to Harmony `to=self` private reasoning tokens
++
++    int32_t phys_n_layer = 52;
++    int32_t core_start   = 28;
++    int32_t core_end     = 40;
++    int32_t coda_end     = 44;
++    int32_t depth        = 2;
++
++    float lora_scale = 2.0f;
++    float cd_omega   = 0.22f;
++
++    std::string sidecar_path;
++
++    ggml_context_ptr        ctx;
++    ggml_backend_buffer_ptr buf;
++
++    ggml_tensor * entry_tanh_gs = nullptr; // [D] F32
++    ggml_tensor * entry_gm      = nullptr; // [D] F32
++    ggml_tensor * entry_a       = nullptr; // [2*D, r_e] F32
++    ggml_tensor * entry_b       = nullptr; // [r_e, D] F32
++    ggml_tensor * entry_eps     = nullptr; // [1] F32 = 1e-6f
++
++    std::vector<glimmer_loop_layer_lora> layer_loras; // size = phys_n_layer
++
++    // Position-indexed per-sequence Harmony `to=self` automaton state (100% DFlash-2 draft-rollback safe & idempotent!)
++    mutable std::mutex mtx;
++    mutable std::map<llama_seq_id, std::vector<uint8_t>> seq_pos_state;
++
++    void compute_ubatch_phase(
++            const llama_ubatch & ubatch,
++            std::vector<float> & out_mask,
++            bool               & out_t1_bypass) const {
++        const uint32_t n_tok = ubatch.n_tokens;
++        if (!enabled) {
++            out_mask.assign(n_tok, 0.0f);
++            out_t1_bypass = true;
++            return;
++        }
++        if (!phase_gate) {
++            out_mask.assign(n_tok, 1.0f);
++            out_t1_bypass = false;
++            return;
++        }
++
++        std::lock_guard<std::mutex> lock(mtx);
++        out_mask.resize(n_tok);
++        bool all_after_eom_and_not_think = (n_tok > 0);
++
++        // Exact Muse-Glimmer-1.5 Harmony Special & Header Token IDs:
++        //   200000 = <|begin_of_text|>, 200001 = <|end_of_text|>
++        //   200007 = <|eom|> (end of `to=self` thought -> enters `to=user` / `to=functions`)
++        //   200008 = <|eot|> (end of user or assistant turn)
++        //   200022 = <|start|>, 140680 = assistant, 328 = " to", 19669 = "=self"
++        for (uint32_t i = 0; i < n_tok; ++i) {
++            const llama_seq_id sid = (ubatch.seq_id && ubatch.seq_id[i] && ubatch.n_seq_id && ubatch.n_seq_id[i] > 0)
++                ? ubatch.seq_id[i][0] : 0;
++            const llama_pos pos = ubatch.pos ? ubatch.pos[i] : (llama_pos) i;
++
++            auto & vec = seq_pos_state[sid];
++            if (pos >= 0 && (size_t)(pos + 1) > vec.size()) {
++                vec.resize((size_t)(pos + 1), 0);
++            }
++
++            const uint8_t prev = (pos > 0 && (size_t)(pos - 1) < vec.size()) ? vec[(size_t)(pos - 1)] : 0;
++            uint8_t seen_eom = (prev >> 5) & 1u;
++            uint8_t in_think = (prev >> 4) & 1u;
++            uint8_t hdr      = prev & 0x0Fu;
++
++            if (ubatch.token != nullptr) {
++                const llama_token tid = ubatch.token[i];
++                if (tid == 200022) {
++                    in_think = 0;
++                    hdr      = 1;
++                } else if (tid == 200007) {
++                    in_think = 0;
++                    hdr      = 0;
++                    seen_eom = 1;
++                } else if (tid == 200000 || tid == 200001 || tid == 200008) {
++                    in_think = 0;
++                    hdr      = 0;
++                    seen_eom = 0;
++                } else if (hdr == 1) {
++                    hdr = (tid == 140680) ? 2 : 0;
++                } else if (hdr == 2) {
++                    hdr = (tid == 328) ? 3 : 0;
++                } else if (hdr == 3) {
++                    if (tid == 19669) {
++                        in_think = 1;
++                        seen_eom = 0;
++                    }
++                    hdr = 0;
++                }
++            }
++
++            const uint8_t cur_st = (uint8_t)((seen_eom << 5) | (in_think << 4) | (hdr & 0x0Fu));
++            if (pos >= 0) {
++                vec[(size_t) pos] = cur_st;
++            }
++            out_mask[i] = in_think ? 1.0f : 0.0f;
++            if (in_think || !seen_eom) {
++                all_after_eom_and_not_think = false;
++            }
++        }
++
++        out_t1_bypass = all_after_eom_and_not_think;
++    }
++};
++
++class llm_graph_input_glimmer_loop : public llm_graph_input_i {
++public:
++    llm_graph_input_glimmer_loop(
++            const std::shared_ptr<glimmer_loop_sidecar> & sc,
++            bool built_t1_bypass)
++        : sc(sc), built_t1_bypass(built_t1_bypass) {}
++
++    ~llm_graph_input_glimmer_loop() override = default;
++
++    void set_input(const llama_ubatch * ubatch) override {
++        if (!sc || !sc->enabled || !ubatch) {
++            return;
++        }
++        std::vector<float> mask;
++        bool bypass = false;
++        sc->compute_ubatch_phase(*ubatch, mask, bypass);
++        if (t_think_mask != nullptr && t_think_mask->buffer != nullptr) {
++            GGML_ASSERT((int64_t) mask.size() == t_think_mask->ne[1]);
++            ggml_backend_tensor_set(t_think_mask, mask.data(), 0, mask.size() * sizeof(float));
++        }
++    }
++
++    bool can_reuse(const llm_graph_params & params) override {
++        if (!sc || !sc->enabled) {
++            return true;
++        }
++        std::vector<float> mask;
++        bool bypass = false;
++        sc->compute_ubatch_phase(params.ubatch, mask, bypass);
++        return bypass == built_t1_bypass;
++    }
++
++    std::shared_ptr<glimmer_loop_sidecar> sc;
++    bool          built_t1_bypass = false;
++    ggml_tensor * t_think_mask    = nullptr; // [1, n_tokens] F32 when !built_t1_bypass
++};
++
++static bool env_flag_true(const char * name, bool def_val = false) {
++    const char * v = std::getenv(name);
++    if (!v || !v[0]) {
++        return def_val;
++    }
++    return std::strcmp(v, "1") == 0 || std::strcmp(v, "true") == 0 || std::strcmp(v, "TRUE") == 0 || std::strcmp(v, "on") == 0;
++}
++
+ void llama_model_muse_glimmer::load_arch_hparams(llama_model_loader & ml) {
+     ml.get_key(LLM_KV_ATTENTION_LAYERNORM_RMS_EPS, hparams.f_norm_rms_eps);
+     ml.get_key(LLM_KV_ATTENTION_SLIDING_WINDOW,    hparams.n_swa);
+@@ -13,167 +201,507 @@ void llama_model_muse_glimmer::load_arch_hparams(llama_model_loader & ml) {
+     load_swa_pattern(ml, 4);
+     hparams.rope_pattern = hparams.is_swa_impl;
+ 
+-    switch (hparams.n_layer()) {
++    const uint32_t phys_layers = hparams.n_layer();
++    switch (phys_layers) {
+         case 52: type = LLM_TYPE_30B; break;
+         default: type = LLM_TYPE_UNKNOWN;
+     }
++
++    // Optional Post-Hoc Phase-Gated `T=2 + LoopCD` sidecar (`GLIMMER_LOOP_SIDECAR`)
++    const char * sc_env = std::getenv("GLIMMER_LOOP_SIDECAR");
++    if (sc_env && sc_env[0]) {
++        auto sc = std::make_shared<glimmer_loop_sidecar>();
++        sc->sidecar_path = sc_env;
++        sc->phys_n_layer = (int32_t) phys_layers;
++        sc->control_t1   = env_flag_true("GLIMMER_LOOP_CONTROL_T1", false);
++        sc->zero_init    = env_flag_true("GLIMMER_LOOP_ZERO", false);
++        sc->phase_gate   = env_flag_true("GLIMMER_LOOP_PHASE_GATE", true);
++
++        if (const char * d_env = std::getenv("GLIMMER_LOOP_DEPTH")) {
++            sc->depth = std::max(1, std::atoi(d_env));
++        }
++        if (sc->control_t1) {
++            sc->depth = 1;
++        }
++
++        // Peek sidecar GGUF header metadata for core_start, core_end, coda_end, lora_scale, cd_omega
++        FILE * f = ggml_fopen(sc->sidecar_path.c_str(), "rb");
++        if (!f) {
++            throw std::runtime_error(format("GLIMMER_LOOP_SIDECAR: failed to open '%s'", sc->sidecar_path.c_str()));
++        }
++        ggml_context * tmp_ctx = nullptr;
++        gguf_init_params gparams = { /*.no_alloc =*/ true, /*.ctx =*/ &tmp_ctx };
++        gguf_context_ptr gctx { gguf_init_from_file_ptr(f, gparams) };
++        fclose(f);
++        ggml_context_ptr tctx { tmp_ctx };
++        if (!gctx) {
++            throw std::runtime_error(format("GLIMMER_LOOP_SIDECAR: invalid GGUF '%s'", sc->sidecar_path.c_str()));
++        }
++
++        auto get_u32 = [&](const char * k, uint32_t def) -> uint32_t {
++            int id = gguf_find_key(gctx.get(), k);
++            return id >= 0 ? gguf_get_val_u32(gctx.get(), id) : def;
++        };
++        auto get_f32 = [&](const char * k, float def) -> float {
++            int id = gguf_find_key(gctx.get(), k);
++            return id >= 0 ? gguf_get_val_f32(gctx.get(), id) : def;
++        };
++
++        sc->core_start = (int32_t) get_u32("loop.core_start", 28);
++        sc->core_end   = (int32_t) get_u32("loop.core_end",   40);
++        sc->coda_end   = (int32_t) get_u32("loop.coda_end",   44);
++        sc->lora_scale = get_f32("loop.lora_scale", 2.0f);
++        sc->cd_omega   = get_f32("loop.cd_omega_default", 0.22f);
++
++        if (const char * w_env = std::getenv("GLIMMER_LOOP_CD_OMEGA")) {
++            if (w_env[0]) {
++                sc->cd_omega = std::strtof(w_env, nullptr);
++            }
++        }
++        if (sc->zero_init) {
++            sc->cd_omega = 0.0f;
++        }
++
++        sc->enabled = (sc->depth >= 2 || sc->control_t1);
++
++        if (sc->enabled && !sc->control_t1 && sc->depth >= 2) {
++            const int32_t n_core = sc->core_end - sc->core_start;
++            GGML_ASSERT(n_core > 0 && (int32_t) phys_layers + n_core <= LLAMA_MAX_LAYERS);
++            hparams.n_layer_all = phys_layers + (uint32_t) n_core;
++            for (int32_t k = 0; k < n_core; ++k) {
++                const uint32_t dst = phys_layers + (uint32_t) k;
++                const uint32_t src = (uint32_t) (sc->core_start + k);
++                hparams.n_head_arr[dst]    = hparams.n_head_arr[src];
++                hparams.n_head_kv_arr[dst] = hparams.n_head_kv_arr[src];
++                hparams.n_ff_arr[dst]      = hparams.n_ff_arr[src];
++                hparams.is_swa_impl[dst]   = hparams.is_swa_impl[src];
++                hparams.rope_pattern[dst]  = hparams.rope_pattern[src];
++                hparams.is_recr_impl[dst]  = 0;
++                hparams.kv_source_impl[dst] = dst;
++            }
++        }
++
++        loop_sc = std::move(sc);
++        LLAMA_LOG_INFO(
++            "%s: [glimmer-loop] enabled=%d depth=%d control_t1=%d zero=%d phase_gate=%d core=[%d,%d) coda=[%d,%d) omega=%.3f n_layer_all=%u\n",
++            __func__, loop_sc->enabled, loop_sc->depth, loop_sc->control_t1, loop_sc->zero_init,
++            loop_sc->phase_gate, loop_sc->core_start, loop_sc->core_end, loop_sc->core_end, loop_sc->coda_end,
++            loop_sc->cd_omega, hparams.n_layer_all);
++    }
+ }
+ 
+ void llama_model_muse_glimmer::load_arch_tensors(llama_model_loader &) {
+     LLAMA_LOAD_LOCALS;
+ 
++    const int32_t phys_layers = loop_sc ? loop_sc->phys_n_layer : (int32_t) n_layer;
++
+     tok_embd    = create_tensor(tn(LLM_TENSOR_TOKEN_EMBD,  "weight"), {n_embd, n_vocab}, 0);
+     output_norm = create_tensor(tn(LLM_TENSOR_OUTPUT_NORM, "weight"), {n_embd}, 0);
+     output      = create_tensor(tn(LLM_TENSOR_OUTPUT,      "weight"), {n_embd, n_vocab}, 0);
+ 
+-    for (int i = 0; i < n_layer; ++i) {
++    for (int i = 0; i < phys_layers; ++i) {
+         auto & layer = layers[i];
+ 
+-        // Pre/post-attention norms (Muse Glimmer's `weight + 1` applied at conversion time).
+         layer.attn_norm      = create_tensor(tn(LLM_TENSOR_ATTN_NORM,      "weight", i), {n_embd}, 0);
+         layer.attn_post_norm = create_tensor(tn(LLM_TENSOR_ATTN_POST_NORM, "weight", i), {n_embd}, 0);
+ 
+-        // Q/K/V/O projections.
+         create_tensor_qkv(layer, i, n_embd, n_embd_head_k * n_head, n_embd_k_gqa, n_embd_v_gqa, 0);
+         layer.wo = create_tensor(tn(LLM_TENSOR_ATTN_OUT, "weight", i), {n_embd_head_k * n_head, n_embd}, 0);
+ 
+-        // QK-norm. Weights are synthesized at conversion time to absorb `qk_scale_factor`.
+         layer.attn_q_norm = create_tensor(tn(LLM_TENSOR_ATTN_Q_NORM, "weight", i), {n_embd_head_k}, 0);
+         layer.attn_k_norm = create_tensor(tn(LLM_TENSOR_ATTN_K_NORM, "weight", i), {n_embd_head_k}, 0);
+ 
+-        // Attention output gate: sigmoid(gate) * attn_out before o_proj (same as afmoe).
+         layer.wqkv_gate = create_tensor(tn(LLM_TENSOR_ATTN_GATE, "weight", i), {n_embd, n_embd_head_k * n_head}, 0);
+ 
+-        // Pre/post-FFN norms (FFN_PRE_NORM is aliased to LLM_TENSOR_FFN_NORM).
+         layer.ffn_norm      = create_tensor(tn(LLM_TENSOR_FFN_NORM,      "weight", i), {n_embd}, 0);
+         layer.ffn_post_norm = create_tensor(tn(LLM_TENSOR_FFN_POST_NORM, "weight", i), {n_embd}, 0);
+ 
+-        // Dense FFN (unlike afmoe, no MoE branches).
+         layer.ffn_gate = create_tensor(tn(LLM_TENSOR_FFN_GATE, "weight", i), {n_embd, n_ff}, 0);
+         layer.ffn_down = create_tensor(tn(LLM_TENSOR_FFN_DOWN, "weight", i), {n_ff, n_embd}, 0);
+         layer.ffn_up   = create_tensor(tn(LLM_TENSOR_FFN_UP,   "weight", i), {n_embd, n_ff}, 0);
+     }
++
++    // Alias virtual Pass-1 Core KV slots [phys_layers .. phys_layers + n_core) to physical Core weights [core_start .. core_end)
++    if (loop_sc && loop_sc->enabled && !loop_sc->control_t1 && loop_sc->depth >= 2) {
++        const int32_t n_core = loop_sc->core_end - loop_sc->core_start;
++        for (int32_t k = 0; k < n_core; ++k) {
++            layers[phys_layers + k] = layers[loop_sc->core_start + k];
++        }
++    }
++
++    // Load sidecar tensors onto the same GPU buffer type as `core_start`
++    if (loop_sc && loop_sc->enabled) {
++        FILE * file = ggml_fopen(loop_sc->sidecar_path.c_str(), "rb");
++        if (!file) {
++            throw std::runtime_error(format("GLIMMER_LOOP_SIDECAR: cannot open '%s'", loop_sc->sidecar_path.c_str()));
++        }
++        ggml_context * meta_raw = nullptr;
++        gguf_init_params gp = { /*.no_alloc =*/ true, /*.ctx =*/ &meta_raw };
++        gguf_context_ptr ctx_gguf { gguf_init_from_file_ptr(file, gp) };
++        ggml_context_ptr ctx_meta { meta_raw };
++        if (!ctx_gguf) {
++            fclose(file);
++            throw std::runtime_error("GLIMMER_LOOP_SIDECAR: gguf_init_from_file_ptr failed");
++        }
++
++        // Note: llama_file takes ownership of FILE* and closes it in destructor!
++        llama_file gfile(file);
++
++        const int n_sc_tensors = gguf_get_n_tensors(ctx_gguf.get()) + 4;
++        ggml_init_params ip = {
++            /*.mem_size   =*/ (size_t) n_sc_tensors * ggml_tensor_overhead(),
++            /*.mem_buffer =*/ nullptr,
++            /*.no_alloc   =*/ true,
++        };
++        loop_sc->ctx.reset(ggml_init(ip));
++        GGML_ASSERT(loop_sc->ctx != nullptr);
++
++        ggml_backend_buffer_type_t buft = select_buft(loop_sc->core_start);
++
++        auto req_meta = [&](const char * tname) -> ggml_tensor * {
++            ggml_tensor * t = ggml_get_tensor(ctx_meta.get(), tname);
++            if (!t) {
++                throw std::runtime_error(format("GLIMMER_LOOP_SIDECAR: missing tensor '%s'", tname));
++            }
++            return t;
++        };
++
++        std::vector<std::pair<ggml_tensor *, ggml_tensor *>> copy_list;
++        auto dup_to_dev = [&](const char * tname) -> ggml_tensor * {
++            ggml_tensor * src = req_meta(tname);
++            ggml_tensor * dst = ggml_dup_tensor(loop_sc->ctx.get(), src);
++            ggml_set_name(dst, tname);
++            copy_list.emplace_back(src, dst);
++            return dst;
++        };
++
++        ggml_tensor * raw_gs = req_meta("entry.gs");
++        loop_sc->entry_tanh_gs = ggml_dup_tensor(loop_sc->ctx.get(), raw_gs);
++        ggml_set_name(loop_sc->entry_tanh_gs, "entry.tanh_gs");
++
++        loop_sc->entry_gm  = dup_to_dev("entry.gm");
++        loop_sc->entry_a   = dup_to_dev("entry.a");
++        loop_sc->entry_b   = dup_to_dev("entry.b");
++        loop_sc->entry_eps = ggml_new_tensor_1d(loop_sc->ctx.get(), GGML_TYPE_F32, 1);
++        ggml_set_name(loop_sc->entry_eps, "entry.eps");
++
++        loop_sc->layer_loras.resize(phys_layers);
++        auto try_pair = [&](int il, const char * suf, glimmer_loop_lora_pair & out_p) {
++            const std::string na = format("blk.%d.%s.lora_a", il, suf);
++            const std::string nb = format("blk.%d.%s.lora_b", il, suf);
++            ggml_tensor * sa = ggml_get_tensor(ctx_meta.get(), na.c_str());
++            ggml_tensor * sb = ggml_get_tensor(ctx_meta.get(), nb.c_str());
++            if (sa && sb) {
++                out_p.a = ggml_dup_tensor(loop_sc->ctx.get(), sa);
++                out_p.b = ggml_dup_tensor(loop_sc->ctx.get(), sb);
++                ggml_set_name(out_p.a, na.c_str());
++                ggml_set_name(out_p.b, nb.c_str());
++                copy_list.emplace_back(sa, out_p.a);
++                copy_list.emplace_back(sb, out_p.b);
++            }
++        };
++
++        for (int il = loop_sc->core_start; il < loop_sc->coda_end; ++il) {
++            auto & ll = loop_sc->layer_loras[il];
++            try_pair(il, "attn_q.weight",      ll.wq);
++            try_pair(il, "attn_k.weight",      ll.wk);
++            try_pair(il, "attn_v.weight",      ll.wv);
++            try_pair(il, "attn_gate.weight",   ll.wgate);
++            try_pair(il, "attn_output.weight", ll.wo);
++            try_pair(il, "ffn_gate.weight",    ll.ffn_gate);
++            try_pair(il, "ffn_up.weight",      ll.ffn_up);
++            try_pair(il, "ffn_down.weight",    ll.ffn_down);
++        }
++
++        loop_sc->buf.reset(ggml_backend_alloc_ctx_tensors_from_buft(loop_sc->ctx.get(), buft));
++        if (!loop_sc->buf) {
++            throw std::runtime_error("GLIMMER_LOOP_SIDECAR: failed to allocate GPU buffer for loop sidecar");
++        }
++
++        std::vector<uint8_t> rbuf;
++        auto read_raw_vec = [&](const char * tname, size_t nbytes) {
++            const int tid = gguf_find_tensor(ctx_gguf.get(), tname);
++            GGML_ASSERT(tid >= 0);
++            const size_t offs = gguf_get_data_offset(ctx_gguf.get()) + gguf_get_tensor_offset(ctx_gguf.get(), tid);
++            rbuf.resize(nbytes);
++            gfile.seek(offs, SEEK_SET);
++            gfile.read_raw(rbuf.data(), nbytes);
++        };
++
++        for (auto & [src, dst] : copy_list) {
++            const size_t nb = ggml_nbytes(src);
++            if (loop_sc->zero_init && (std::string(src->name) == "entry.gm" || std::string(src->name).find(".lora_b") != std::string::npos)) {
++                rbuf.assign(nb, 0);
++            } else {
++                read_raw_vec(src->name, nb);
++            }
++            ggml_backend_tensor_set(dst, rbuf.data(), 0, nb);
++        }
++
++        // Precompute `tanh(entry.gs)` in FP32 on host (zeroed when `GLIMMER_LOOP_ZERO=1`)
++        {
++            const size_t nb = ggml_nbytes(raw_gs);
++            std::vector<float> gs_f(nb / sizeof(float), 0.0f);
++            if (!loop_sc->zero_init) {
++                read_raw_vec("entry.gs", nb);
++                std::memcpy(gs_f.data(), rbuf.data(), nb);
++                for (float & v : gs_f) {
++                    v = std::tanh(v);
++                }
++            }
++            ggml_backend_tensor_set(loop_sc->entry_tanh_gs, gs_f.data(), 0, nb);
++        }
++
++        const float eps_val = 1e-6f;
++        ggml_backend_tensor_set(loop_sc->entry_eps, &eps_val, 0, sizeof(float));
++
++        LLAMA_LOG_INFO(
++            "%s: [glimmer-loop] Allocated %.2f MiB on '%s' (%zu tensors loaded)\n",
++            __func__, ggml_backend_buffer_get_size(loop_sc->buf.get()) / (1024.0 * 1024.0),
++            ggml_backend_buffer_name(loop_sc->buf.get()), copy_list.size() + 2);
++    }
+ }
+ 
+-llama_model_muse_glimmer::graph::graph(const llm_graph_params & params)
++llama_model_muse_glimmer::graph::graph(
++        const llm_graph_params & params,
++        const std::shared_ptr<glimmer_loop_sidecar> & loop_sc)
+     : llm_graph_context(params) {
+     const int64_t n_embd_head = hparams.n_embd_head_v();
+     GGML_ASSERT(n_embd_head == hparams.n_embd_head_k());
+ 
+-    // Different to f_norm_rms_eps for post-attn / post-FFN norms
+     const float post_norm_eps = 1e-8f;
++    const float kq_scale      = 1.0f / sqrtf(float(n_embd_head));
++    const int   phys_layers   = (loop_sc && loop_sc->enabled) ? loop_sc->phys_n_layer : (int) n_layer;
+ 
+-    ggml_tensor * cur;
+-    ggml_tensor * inpL;
+-
+-    inpL = build_inp_embd(model.tok_embd);
++    ggml_tensor * inpL = build_inp_embd(model.tok_embd);
+     inpL = build_norm(inpL, nullptr, nullptr, LLM_NORM_RMS, -1);
+     cb(inpL, "embd_norm", -1);
+ 
+-    ggml_tensor * inp_pos = build_inp_pos();
+-    auto * inp_attn = build_attn_inp_kv_iswa();
++    ggml_tensor * inp_pos     = build_inp_pos();
++    auto        * inp_attn    = build_attn_inp_kv_iswa();
+     ggml_tensor * inp_out_ids = build_inp_out_ids();
+ 
+-    const float kq_scale = 1.0f / sqrtf(float(n_embd_head));
++    bool          t1_bypass    = true;
++    ggml_tensor * t_think_mask = nullptr; // [1, n_tokens] F32
++
++    if (loop_sc && loop_sc->enabled) {
++        std::vector<float> host_mask;
++        loop_sc->compute_ubatch_phase(params.ubatch, host_mask, t1_bypass);
++        auto inp_loop = std::make_unique<llm_graph_input_glimmer_loop>(loop_sc, t1_bypass);
++        if (!t1_bypass) {
++            t_think_mask = ggml_new_tensor_2d(ctx0, GGML_TYPE_F32, 1, n_tokens);
++            ggml_set_input(t_think_mask);
++            inp_loop->t_think_mask = t_think_mask;
++        }
++        res->add_input(std::move(inp_loop));
++    }
+ 
+-    for (int il = 0; il < n_layer; ++il) {
+-        // expose per-layer residual for speculative drafts (see LLM_KV_TARGET_LAYERS).
+-        res->t_layer_inp[il] = inpL;
++    auto mm_loop = [&](ggml_tensor * w, ggml_tensor * x, const glimmer_loop_lora_pair * lp, ggml_tensor * row_mask) -> ggml_tensor * {
++        ggml_tensor * y = build_lora_mm(w, x);
++        if (lp && lp->a && lp->b) {
++            ggml_tensor * x_eff = row_mask ? ggml_mul(ctx0, x, row_mask) : x;
++            ggml_tensor * h     = ggml_mul_mat(ctx0, lp->a, x_eff);
++            ggml_tensor * dlt   = ggml_scale(ctx0, ggml_mul_mat(ctx0, lp->b, h), loop_sc->lora_scale);
++            y = ggml_add(ctx0, y, dlt);
++        }
++        return y;
++    };
++
++    auto rms_col = [&](ggml_tensor * u) -> ggml_tensor * {
++        // u: [D, n_tokens] -> returns [1, n_tokens] F32 = sqrt(mean(u^2) + 1e-6)
++        ggml_tensor * msq = ggml_scale(ctx0, ggml_sum_rows(ctx0, ggml_sqr(ctx0, u)), 1.0f / float(n_embd));
++        return ggml_sqrt(ctx0, ggml_add(ctx0, msq, loop_sc->entry_eps));
++    };
++
++    auto run_block = [&](
++            ggml_tensor * x_in,
++            int           phys_il,
++            int           kv_slot,
++            const glimmer_loop_layer_lora * ll,
++            ggml_tensor * lora_row_mask,
++            int           mirror_kv_slot,
++            bool          record_dflash_tap) -> ggml_tensor * {
++        if (record_dflash_tap) {
++            res->t_layer_inp[phys_il] = x_in;
++        }
+ 
+-        ggml_tensor * inpSA = inpL;
++        const auto & lyr   = model.layers[phys_il];
++        ggml_tensor * inpSA = x_in;
+ 
+-        // pre-attention norm (weight+1 folded at conversion time)
+-        cur = build_norm(inpL, model.layers[il].attn_norm, NULL, LLM_NORM_RMS, il);
+-        cb(cur, "attn_norm", il);
++        ggml_tensor * cur = build_norm(x_in, lyr.attn_norm, nullptr, LLM_NORM_RMS, kv_slot);
++        cb(cur, "attn_norm", kv_slot);
+ 
+-        // self-attention: attention output gate around SDPA (afmoe.cpp:147-191)
+         {
+-            ggml_tensor * attn_inp = cur;  // save input for gate computation
++            ggml_tensor * attn_inp = cur;
+ 
+-            auto [Qcur, Kcur, Vcur] = build_qkv(model.layers[il], cur,
+-                    n_embd_head, n_head, n_head_kv, il);
++            ggml_tensor * Qcur = mm_loop(lyr.wq, cur, ll ? &ll->wq : nullptr, lora_row_mask);
++            ggml_tensor * Kcur = mm_loop(lyr.wk, cur, ll ? &ll->wk : nullptr, lora_row_mask);
++            ggml_tensor * Vcur = mm_loop(lyr.wv, cur, ll ? &ll->wv : nullptr, lora_row_mask);
+ 
+-            // QK-norm. attn_q_norm weight was synthesized at conversion to broadcast
+-            // qk_scale_factor across head_dim; attn_k_norm is identity (ones).
+-            Qcur = build_norm(Qcur, model.layers[il].attn_q_norm, NULL, LLM_NORM_RMS, il);
+-            Kcur = build_norm(Kcur, model.layers[il].attn_k_norm, NULL, LLM_NORM_RMS, il);
+-            cb(Qcur, "Qcur_normed", il);
+-            cb(Kcur, "Kcur_normed", il);
++            Qcur = ggml_reshape_3d(ctx0, Qcur, n_embd_head, n_head,    n_tokens);
++            Kcur = ggml_reshape_3d(ctx0, Kcur, n_embd_head, n_head_kv, n_tokens);
++            Vcur = ggml_reshape_3d(ctx0, Vcur, n_embd_head, n_head_kv, n_tokens);
+ 
+-            Qcur = build_rope(Qcur, inp_pos, il);
+-            cb(Qcur, "Qcur_rope", il);
++            Qcur = build_norm(Qcur, lyr.attn_q_norm, nullptr, LLM_NORM_RMS, kv_slot);
++            Kcur = build_norm(Kcur, lyr.attn_k_norm, nullptr, LLM_NORM_RMS, kv_slot);
+ 
+-            Kcur = build_rope(Kcur, inp_pos, il);
+-            cb(Kcur, "Kcur_rope", il);
++            Qcur = build_rope(Qcur, inp_pos, kv_slot);
++            Kcur = build_rope(Kcur, inp_pos, kv_slot);
+ 
+-            // SDPA. wo is deferred; the gate goes between attn_out and o_proj.
+             cur = build_attn(inp_attn,
+-                    NULL, NULL,
+-                    Qcur, Kcur, Vcur, nullptr, nullptr, nullptr, kq_scale, il);
+-            cb(cur, "attn_out", il);
++                    nullptr, nullptr,
++                    Qcur, Kcur, Vcur, nullptr, nullptr, nullptr, kq_scale, kv_slot);
++            cb(cur, "attn_out", kv_slot);
++
++            // Mirror Pass-0 K/V into Pass-1 virtual KV slot during fast post-`<|eom|>` T=1 bypass (0 extra GEMMs!)
++            if (mirror_kv_slot >= 0 && !cparams.training) {
++                const bool is_swa = hparams.is_swa(mirror_kv_slot);
++                const auto * mctx_cur = is_swa ? inp_attn->mctx->get_swa() : inp_attn->mctx->get_base();
++                const auto & k_idxs   = is_swa ? inp_attn->get_k_idxs_swa() : inp_attn->get_k_idxs();
++                const auto & v_idxs   = is_swa ? inp_attn->get_v_idxs_swa() : inp_attn->get_v_idxs();
++                ggml_build_forward_expand(gf, mctx_cur->cpy_k(ctx0, Kcur, k_idxs, mirror_kv_slot));
++                ggml_build_forward_expand(gf, mctx_cur->cpy_v(ctx0, Vcur, v_idxs, mirror_kv_slot));
++            }
+ 
+-            if (il == n_layer - 1 && inp_out_ids) {
++            if (phys_il == phys_layers - 1 && inp_out_ids) {
+                 cur      = ggml_get_rows(ctx0, cur,      inp_out_ids);
+                 attn_inp = ggml_get_rows(ctx0, attn_inp, inp_out_ids);
+                 inpSA    = ggml_get_rows(ctx0, inpSA,    inp_out_ids);
+             }
+ 
+-            // gate = wqkv_gate @ attn_inp (from pre-attn hidden state)
+-            ggml_tensor * gate = build_lora_mm(model.layers[il].wqkv_gate, attn_inp);
+-            cb(gate, "attn_gate_proj", il);
+-
++            ggml_tensor * gate = mm_loop(lyr.wqkv_gate, attn_inp, ll ? &ll->wgate : nullptr, lora_row_mask);
+             gate = ggml_sigmoid(ctx0, gate);
+-            cb(gate, "attn_gate_sig", il);
+-            cur = ggml_mul(ctx0, cur, gate);
+-            cb(cur, "attn_gated", il);
++            cur  = ggml_mul(ctx0, cur, gate);
+ 
+-            cur = build_lora_mm(model.layers[il].wo, cur);
+-            cb(cur, "attn_o_proj", il);
++            cur = mm_loop(lyr.wo, cur, ll ? &ll->wo : nullptr, lora_row_mask);
++            cb(cur, "attn_o_proj", kv_slot);
+         }
+ 
+         cur = ggml_rms_norm(ctx0, cur, post_norm_eps);
+-        cur = ggml_mul(ctx0, cur, model.layers[il].attn_post_norm);
+-        cb(cur, "attn_post_norm", il);
++        cur = ggml_mul(ctx0, cur, lyr.attn_post_norm);
+ 
+         ggml_tensor * ffn_inp = ggml_add(ctx0, cur, inpSA);
+-        cb(ffn_inp, "ffn_inp", il);
+ 
+-        // pre-FFN norm
+-        cur = build_norm(ffn_inp, model.layers[il].ffn_norm, NULL, LLM_NORM_RMS, il);
+-        cb(cur, "ffn_norm", il);
++        cur = build_norm(ffn_inp, lyr.ffn_norm, nullptr, LLM_NORM_RMS, kv_slot);
+ 
+-        // SwiGLU dense FFN
+-        cur = build_ffn(cur,
+-                model.layers[il].ffn_up,   NULL,
+-                model.layers[il].ffn_gate, NULL,
+-                model.layers[il].ffn_down, NULL,
+-                NULL,
+-                LLM_FFN_SILU, LLM_FFN_PAR, il);
+-        cb(cur, "ffn_out", il);
++        {
++            ggml_tensor * tmp = mm_loop(lyr.ffn_up,   cur, ll ? &ll->ffn_up   : nullptr, lora_row_mask);
++            ggml_tensor * gt  = mm_loop(lyr.ffn_gate, cur, ll ? &ll->ffn_gate : nullptr, lora_row_mask);
++            cur = ggml_swiglu_split(ctx0, gt, tmp);
++            cur = mm_loop(lyr.ffn_down, cur, ll ? &ll->ffn_down : nullptr, lora_row_mask);
++        }
+ 
+         cur = ggml_rms_norm(ctx0, cur, post_norm_eps);
+-        cur = ggml_mul(ctx0, cur, model.layers[il].ffn_post_norm);
+-        cb(cur, "ffn_post_norm", il);
++        cur = ggml_mul(ctx0, cur, lyr.ffn_post_norm);
+ 
+         cur = ggml_add(ctx0, cur, ffn_inp);
+-        cur = build_cvec(cur, il);
+-        cb(cur, "l_out", il);
++        cur = build_cvec(cur, phys_il);
++        cb(cur, "l_out", kv_slot);
++        return cur;
++    };
++
++    if (!loop_sc || !loop_sc->enabled) {
++        // Pure unmodified Stock path
++        for (int il = 0; il < phys_layers; ++il) {
++            inpL = run_block(inpL, il, il, nullptr, nullptr, -1, true);
++        }
++    } else if (t1_bypass) {
++        // Fast post-`<|eom|>` `to=user` T=1 bypass (full DFlash-2 16-tok block speed + KV mirror into slots 52..63)
++        const bool need_mirror = (!loop_sc->control_t1 && loop_sc->depth >= 2);
++        for (int il = 0; il < phys_layers; ++il) {
++            int mirror_slot = -1;
++            if (need_mirror && il >= loop_sc->core_start && il < loop_sc->core_end) {
++                mirror_slot = phys_layers + (il - loop_sc->core_start);
++            }
++            inpL = run_block(inpL, il, il, nullptr, nullptr, mirror_slot, true);
++        }
++    } else if (loop_sc->control_t1) {
++        // Arm 2 (`T=1 Same-Adapter Control`): 1 pass with Core + Coda LoRAs active on `to=self`, no recurrence/LoopCD
++        for (int il = 0; il < phys_layers; ++il) {
++            const glimmer_loop_layer_lora * ll = (il >= loop_sc->core_start && il < loop_sc->coda_end)
++                ? &loop_sc->layer_loras[il] : nullptr;
++            ggml_tensor * rmask = ll ? t_think_mask : nullptr;
++            inpL = run_block(inpL, il, il, ll, rmask, -1, true);
++        }
++    } else {
++        // Arm 3 (`Phase-Gated T=2 + LoopCD`):
++        // 1. Frozen Prelude L00..27 -> anchor_a
++        for (int il = 0; il < loop_sc->core_start; ++il) {
++            inpL = run_block(inpL, il, il, nullptr, nullptr, -1, true);
++        }
++        ggml_tensor * anchor_a = inpL;
++
++        // 2. Pass-0 Core L28..39 (frozen base trunk, KV slots 28..39) -> s0
++        ggml_tensor * cur_p0 = anchor_a;
++        for (int il = loop_sc->core_start; il < loop_sc->core_end; ++il) {
++            cur_p0 = run_block(cur_p0, il, il, nullptr, nullptr, -1, true);
++        }
++        ggml_tensor * s0 = cur_p0;
++
++        // 3. WorkspaceEntry(anchor_a, s0) -> x1
++        ggml_tensor * rms_a = rms_col(anchor_a);
++        ggml_tensor * rms_s = rms_col(s0);
++        ggml_tensor * na    = ggml_div(ctx0, anchor_a, rms_a);
++        ggml_tensor * ns    = ggml_div(ctx0, s0,       rms_s);
++        ggml_tensor * s_hat = ggml_mul(ctx0, ns, ggml_div(ctx0, rms_a, rms_col(ns)));
++
++        ggml_tensor * pair  = ggml_concat(ctx0, ns, na, 0); // [2*D, n_tokens]
++        ggml_tensor * mid   = ggml_mul_mat(ctx0, loop_sc->entry_a, pair);
++        ggml_tensor * delta = ggml_mul_mat(ctx0, loop_sc->entry_b, mid);
++
++        ggml_tensor * term_s = ggml_mul(ctx0, ggml_sub(ctx0, s_hat, anchor_a), loop_sc->entry_tanh_gs);
++        ggml_tensor * term_m = ggml_mul(ctx0, delta, loop_sc->entry_gm);
++        ggml_tensor * x1     = ggml_add(ctx0, anchor_a, ggml_add(ctx0, term_s, term_m));
++        cb(x1, "loop_entry_x1", loop_sc->core_start);
++
++        // 4. Pass-1 Core L28..39 (frozen base trunk + Core LoRA, isolated KV slots 52..63) -> s1
++        ggml_tensor * cur_p1 = x1;
++        for (int il = loop_sc->core_start; il < loop_sc->core_end; ++il) {
++            const int kv_slot = phys_layers + (il - loop_sc->core_start);
++            // Blend DFlash tap at il=38 according to t_think_mask so draft features match active depth
++            if (t_think_mask) {
++                res->t_layer_inp[il] = ggml_add(
++                    ctx0,
++                    res->t_layer_inp[il],
++                    ggml_mul(ctx0, ggml_sub(ctx0, cur_p1, res->t_layer_inp[il]), t_think_mask));
++            } else {
++                res->t_layer_inp[il] = cur_p1;
++            }
++            cur_p1 = run_block(cur_p1, il, kv_slot, &loop_sc->layer_loras[il], nullptr, -1, false);
++        }
++        ggml_tensor * s1 = cur_p1;
+ 
+-        inpL = cur;
++        // 5. LoopCD-Hidden(s1, s0, cd_omega) -> s_cd
++        ggml_tensor * s_cd = s1;
++        if (loop_sc->cd_omega != 0.0f) {
++            ggml_tensor * pushed = ggml_add(ctx0, s1, ggml_scale(ctx0, ggml_sub(ctx0, s1, s0), loop_sc->cd_omega));
++            s_cd = ggml_mul(ctx0, pushed, ggml_div(ctx0, rms_col(s1), rms_col(pushed)));
++        }
++
++        // 6. Per-token Harmony `to=self` Phase-Gate blend: `coda_in = s0 + t_think_mask * (s_cd - s0)`
++        ggml_tensor * coda_in = t_think_mask
++            ? ggml_add(ctx0, s0, ggml_mul(ctx0, ggml_sub(ctx0, s_cd, s0), t_think_mask))
++            : s_cd;
++
++        // 7. Coda L40..43 (Coda LoRA gated by t_think_mask) + Frozen Tail L44..51
++        inpL = coda_in;
++        for (int il = loop_sc->core_end; il < loop_sc->coda_end; ++il) {
++            inpL = run_block(inpL, il, il, &loop_sc->layer_loras[il], t_think_mask, -1, true);
++        }
++        for (int il = loop_sc->coda_end; il < phys_layers; ++il) {
++            inpL = run_block(inpL, il, il, nullptr, nullptr, -1, true);
++        }
+     }
+ 
+-    cur = inpL;
++    ggml_tensor * cur = inpL;
+ 
+-    // final norm
+-    cur = build_norm(cur, model.output_norm, NULL, LLM_NORM_RMS, -1);
++    cur = build_norm(cur, model.output_norm, nullptr, LLM_NORM_RMS, -1);
+     cb(cur, "result_norm", -1);
+     res->t_embd = cur;
+ 
+-    // lm_head, followed by output multiplier
+     cur = build_lora_mm(model.output, cur);
+     cur = ggml_scale(ctx0, cur, hparams.f_logit_scale);
+ 
+-    // Final logit tanh softcap (from gemma3.cpp).
+     if (hparams.f_final_logit_softcapping) {
+         cur = ggml_scale(ctx0, cur, 1.0f / hparams.f_final_logit_softcapping);
+         cur = ggml_tanh(ctx0, cur);
+@@ -185,5 +713,5 @@ llama_model_muse_glimmer::graph::graph(const llm_graph_params & params)
+ }
+ 
+ std::unique_ptr<llm_graph_context> llama_model_muse_glimmer::build_arch_graph(const llm_graph_params & params) const {
+-    return std::make_unique<graph>(params);
++    return std::make_unique<graph>(params, loop_sc);
+ }
